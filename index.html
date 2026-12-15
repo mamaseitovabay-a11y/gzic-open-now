@@ -169,7 +169,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visibl
 .me-ring{fill:none;stroke:#2f7cf6;stroke-width:2;animation:ping 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.me-ring{display:none}}
 #zme[aria-pressed=true]{background:#2f7cf6;color:#fff}
-#map.s3d #ground .bl:not(.trk),#map.s3d #ground .lb,#map.s3d #ground .sl,#map.s3d #ground .gate{display:none}
+#map.proj #ground .lb,#map.proj #ground .sl,#map.proj #ground .gate{display:none}
+#map.s3d #ground .bl:not(.trk){display:none}
+#zN svg{display:block;margin:auto}
 #map.s3d .bl{filter:none}
 .roof{stroke:rgba(255,255,255,.28);stroke-width:.8;stroke-linejoin:round}
 .b3{cursor:pointer}.b3:hover .roof{stroke:#fff;stroke-width:1.6}
@@ -205,7 +207,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visibl
     <div class="intro" id="intro" hidden></div>
     <div class="toast" id="toast" hidden></div>
     <div class="pop" id="pop" hidden></div>
-    <div class="rot3" id="rot3" hidden><button id="zrl" aria-label="Rotate left">↶</button><button id="zrr" aria-label="Rotate right">↷</button></div>
+    <div class="rot3" id="rot3"><button id="zN" aria-label="Compass: reset the view to north" title="Reset to north (N)"><svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true"><g id="needle"><path d="M0-10.5L3.6 0H-3.6Z" fill="#d23f4a"/><path d="M0 10.5L3.6 0H-3.6Z" fill="#9a9ca5"/></g><circle r="1.6" fill="#222"/></svg></button><button id="zrl" aria-label="Rotate left" title="Rotate left (Q)">↶</button><button id="zrr" aria-label="Rotate right" title="Rotate right (E)">↷</button><button id="ztu" aria-label="View from higher" title="View from higher (W)" hidden>↥</button><button id="ztd" aria-label="View from lower" title="View from lower (S)" hidden>↧</button></div>
     <div class="types" id="types" aria-label="Highlight buildings by type"></div>
   </section>
   <aside class="panel" id="panel">
@@ -247,7 +249,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visibl
       <div class="row2"><button class="btn" id="f-send" data-i18n="fsend">Send feedback</button><button class="btn ghost2" id="f-copy" data-i18n="fcopy">Copy feedback text</button></div>
       <p class="tip" id="f-status" aria-live="polite"></p>
     </div>
-    <div class="foot"><b>v3.4</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid. “Where am I” matches your phone’s GPS to the plan using the campus outline and building positions from OpenStreetMap (accuracy about 20–50 m); your location stays on your device.</div>
+    <div class="foot"><b>v3.5</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid. “Where am I” matches your phone’s GPS to the plan using the campus outline and building positions from OpenStreetMap (accuracy about 20–50 m); your location stays on your device.</div>
   </aside>
 </main>
 <script>
@@ -331,7 +333,7 @@ const ctHtml=p=>{const t=(p.tel||[]).map(n=>`<a href="tel:${n.replace(/[^0-9+]/g
 const tagHtml=ok=>{const x=TAGS[ok]||TAGS[0];return`<span class="tag ${x[0]}">${tr(x[1],x[2])}</span>`};
 function floorOf(w){let m=w.match(/floors?\s*(\d(?:–\d)?)/i);if(m)return m[1];m=w.match(/[A-Ga-g]\d\s*-?\s*[a-j]?\s*(\d)\d{2}\b/)||w.match(/room\s*[A-Za-z]?(\d)\d{2}\b/i);return m?m[1]:null}
 const IC={food:'M-5-8v16M-7.5-8v4a2.5 2.5 0 0 0 5 0v-4M5-8c-3.5 2-3.5 8 0 9v7',shop:'M-7-3h14l-1.2 11h-11.6zM-3.5-3v-2a3.5 3.5 0 0 1 7 0v2',laundry:'M-7-8h14v16h-14zM-4.5 2a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M-5-5.5h2',study:'M-8-6c3-1.5 6-1.5 8 1c2-2.5 5-2.5 8-1v13c-3-1-6-1-8 1c-2-2-5-2-8-1zM0-5v13',sport:'M-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-8 0h16M0-8c-4 4-4 12 0 16M0-8c4 4 4 12 0 16',health:'M-2.5-8h5v5.5h5.5v5h-5.5v5.5h-5v-5.5h-5.5v-5h5.5z',service:'M0-6.5a.5.5 0 1 0 0 1M0-1v9',parcel:'M-8-4l8-4 8 4v9l-8 4-8-4zM-8-4l8 4 8-4M0 0v9',wc:'M-5-8.5a1.6 1.6 0 1 0 .01 0M5-8.5a1.6 1.6 0 1 0 .01 0M-7-5h4v6h-1v7h-2v-7h-1zM3-5h4l1.5 7h-2v6h-3v-6h-2z',bus:'M-6-8h12a2 2 0 0 1 2 2v11h-16v-11a2 2 0 0 1 2-2zM-8-2h16M-4.5 5v3M4.5 5v3'};
-var S3=null;
+var S3=null,VW={th:0,tilt:1};
 var ME={on:false,watch:null,fix:null,follow:true,near:null,first:true};
 const M_PER_UNIT=1.5,WALK=80,MIN_STAY=10;
 const xw=y=>60+(720-y)*0.33,xr=y=>xw(y)+160;
@@ -465,7 +467,7 @@ function render(){
  const{d,m}=T();
  document.getElementById('clk').textContent=hm(m);
  document.getElementById('clkd').textContent=(st.sim?tr('Checking ','查看 '):tr('Now, ','现在，'))+dayN(d);
- const tint=(m<330||m>=1170)?.32:(m<420)?.32*(420-m)/90:(m>=1050)?.32*(m-1050)/120:0;document.getElementById('night').setAttribute('opacity',tint.toFixed(2));if(S3)draw3D(d,m,tint);
+ const tint=(m<330||m>=1170)?.32:(m<420)?.32*(420-m)/90:(m>=1050)?.32*(m-1050)/120:0;document.getElementById('night').setAttribute('opacity',tint.toFixed(2));if(isProj())drawProj(d,m,tint);
  document.body.classList.toggle('sim-on',!!st.sim);snow.hidden=!st.sim;
  sd.value=d;stt.value=hm(m);slider.value=m;
  const hh=st.sel?'p-'+st.sel:st.zone?'z-'+st.zone.toLowerCase():'';if(hh&&location.hash.slice(1)!==hh){hashLock=true;try{location.hash=hh}catch(e){}setTimeout(()=>{hashLock=false},0)}
@@ -510,12 +512,13 @@ function zoom(f,cx,cy){if(cx==null){cx=vb.x+vb.w/2;cy=vb.y+vb.h/2}const nw=Math.
 function focusOn(p){const w=Math.min(vb.w,520);vb.w=w;vb.h=w*0.77;const q=P2(p.x,p.y,0);vb.x=q[0]-w/2;vb.y=q[1]-vb.h/2;setVB()}
 const sp=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
 svg.addEventListener('wheel',e=>{e.preventDefault();const p=sp(e);zoom(e.deltaY>0?1.15:1/1.15,p.x,p.y)},{passive:false});
-let drag=null,pinch=null;const ptr=new Map();
-const pd=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),c:{clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2}}};
-svg.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){pinch=pd().d;drag=null;return}drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,t:e.target,mv:false,k:svg.getScreenCTM().a};svg.setPointerCapture(e.pointerId)});
-svg.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&ptr.size===2){const q=pd(),c=sp(q.c);zoom(pinch/q.d,c.x,c.y);pinch=q.d;return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5){drag.mv=true;svg.classList.add('drag')}if(drag.mv){vb.x=drag.vx-dx/drag.k;vb.y=drag.vy-dy/drag.k;setVB()}});
-const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null};svg.addEventListener('pointercancel',e=>{up(e);drag=null});
-svg.addEventListener('pointerup',e=>{up(e);if(!drag)return;svg.classList.remove('drag');if(!drag.mv){const pin=drag.t.closest&&drag.t.closest('[data-p]'),zn=drag.t.closest&&drag.t.closest('[data-z]');
+let drag=null,pinch=null,orb=null,pang=0,pcy=0;const ptr=new Map();
+const pd=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),c:{clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2},a:Math.atan2(b.y-a.y,b.x-a.x)}};
+svg.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const q=pd();pinch=q.d;pang=q.a;pcy=q.c.clientY;drag=null;orb=null;return}if(e.button===2||e.shiftKey||e.altKey||e.ctrlKey){e.preventDefault();orb={x:e.clientX,y:e.clientY,th:VW.th,tl:VW.tilt,am:unP2(vb.x+vb.w/2,vb.y+vb.h/2)};drag=null;try{svg.setPointerCapture(e.pointerId)}catch(_){}return}drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,t:e.target,mv:false,k:svg.getScreenCTM().a};try{svg.setPointerCapture(e.pointerId)}catch(_){}});
+svg.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&ptr.size===2){const q=pd(),c=sp(q.c);zoom(pinch/q.d,c.x,c.y);pinch=q.d;let da=q.a-pang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;const dy=q.c.clientY-pcy;pang=q.a;pcy=q.c.clientY;if(Math.abs(da)>.004||(S3&&Math.abs(dy)>.5)){const am=unP2(c.x,c.y);VW.th+=da;if(S3)VW.tilt=Math.max(.3,Math.min(.95,VW.tilt+dy*.004));liveView(am,[c.x,c.y])}return}
+ if(orb){VW.th=orb.th+(e.clientX-orb.x)*.008;if(S3)VW.tilt=Math.max(.3,Math.min(.95,orb.tl+(e.clientY-orb.y)*.004));liveView(orb.am,[vb.x+vb.w/2,vb.y+vb.h/2]);return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5){drag.mv=true;svg.classList.add('drag')}if(drag.mv){vb.x=drag.vx-dx/drag.k;vb.y=drag.vy-dy/drag.k;setVB()}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null};svg.addEventListener('pointercancel',e=>{up(e);drag=null;orb=null});svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('pointerup',e=>{up(e);if(orb){orb=null;return}if(!drag)return;svg.classList.remove('drag');if(!drag.mv){const pin=drag.t.closest&&drag.t.closest('[data-p]'),zn=drag.t.closest&&drag.t.closest('[data-z]');
  const gt=drag.t.closest&&drag.t.closest('[data-g]');
  if(gt){const gp=P.find(p=>p.b===gt.dataset.g&&p.c==='gate');st.sel=gp.id;st.zone=null;render()}
  else if(pin){st.sel=pin.dataset.p;st.zone=null;showTab('places');render();document.querySelector(`.card[data-p="${st.sel}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -596,7 +599,7 @@ function doSearch(q){q=q.trim();if(!q){mqmsg.hidden=true;return}
  say(tr(`Nothing found for “${q}”. Try a place name (Starbucks, laundry) or a room number like D5-c104.`,`没有找到“${q}”。试试地点名称（如 星巴克、洗衣房）或房间号（如 D5-c104）。`))}
 mq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch(mq.value)}else if(e.key==='Escape'){mq.value='';mqmsg.hidden=true}});
 mq.addEventListener('change',()=>{if(P.some(p=>p.n===mq.value||p.zh===mq.value))doSearch(mq.value)});
-const INTRO=[[['Tap a building or a pin','点击建筑或图标'],['A card shows what is inside and until when it is open. Click a numbered gate for its hours.','卡片会显示里面有什么、营业到几点。点击带编号的校门可查看开放时间。']],[['Find a place','找地方'],['In the panel, choose where you are and what you need. The map draws the way.','在面板里选择你在哪里、需要什么，地图会画出路线。']],[['Drag the time slider','拖动时间滑块'],['In the top bar: see what is open at another hour, or press ▶ to play the whole day.','在顶部栏查看其他时间哪些地方营业，或按 ▶ 播放一整天。']],[['Where am I?','我在哪？'],['Tap ◎ on the left of the map: the app shows your position and picks the nearest building for you.','点地图左侧的 ◎：显示你的位置，并自动选出最近的建筑。']],[['3D view','3D 视图'],['Tap 3D to see the buildings in 3D with sun shadows that follow the time slider. ↶ ↷ turn the campus.','点 3D 可查看立体建筑，阴影会随时间滑块变化。↶ ↷ 可旋转校园。']]];let iCur=-1;
+const INTRO=[[['Tap a building or a pin','点击建筑或图标'],['A card shows what is inside and until when it is open. Click a numbered gate for its hours.','卡片会显示里面有什么、营业到几点。点击带编号的校门可查看开放时间。']],[['Find a place','找地方'],['In the panel, choose where you are and what you need. The map draws the way.','在面板里选择你在哪里、需要什么，地图会画出路线。']],[['Drag the time slider','拖动时间滑块'],['In the top bar: see what is open at another hour, or press ▶ to play the whole day.','在顶部栏查看其他时间哪些地方营业，或按 ▶ 播放一整天。']],[['Where am I?','我在哪？'],['Tap ◎ on the left of the map: the app shows your position and picks the nearest building for you.','点地图左侧的 ◎：显示你的位置，并自动选出最近的建筑。']],[['3D view','3D 视图'],['Tap 3D for buildings with sun shadows that follow the time. Turn the map in 2D or 3D: ↶ ↷, drag with the right mouse button (or Shift + drag), or twist two fingers. In 3D drag two fingers up or down, or use ↥ ↧, to change the angle. The compass shows north; tap it to reset.','点 3D 查看立体建筑，阴影随时间变化。2D 和 3D 都能旋转：↶ ↷、按住鼠标右键（或 Shift）拖动，或两指旋转。3D 中两指上下拖动或用 ↥ ↧ 改变视角。指南针指向北方，点它可复位。']]];let iCur=-1;
 const introEl=document.getElementById('intro');
 function showIntro(i){if(i>=INTRO.length){iCur=-1;introEl.hidden=true;try{localStorage.setItem('gzic-intro','1')}catch(e){}return}
  iCur=i;introEl.hidden=false;introEl.innerHTML=`<b>${tr(...INTRO[i][0])}</b><p>${tr(...INTRO[i][1])}</p><div class="acts"><span class="dots">${tr(`${i+1} of ${INTRO.length}`,`${i+1} / ${INTRO.length}`)}</span><span><button class="lnk" id="iskip">${tr('Skip','跳过')}</button> <button class="btn" id="inext">${i===INTRO.length-1?tr('Got it','知道了'):tr('Next','下一步')}</button></span></div>`;
@@ -606,11 +609,11 @@ let seenIntro=false;try{seenIntro=localStorage.getItem('gzic-intro')==='1'}catch
 if(!seenIntro)showIntro(0);
 let fRate=0;const fRateEl=document.getElementById('f-rate'),fText=document.getElementById('f-text'),fName=document.getElementById('f-name'),fSend=document.getElementById('f-send'),fCopy=document.getElementById('f-copy'),fStatus=document.getElementById('f-status');
 fRateEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fRate=+b.dataset.r;fRateEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-const fBody=()=>`GZIC Open Now feedback (v3.4)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
+const fBody=()=>`GZIC Open Now feedback (v3.5)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
 fCopy.onclick=()=>{const t=fBody();try{navigator.clipboard.writeText(t).then(()=>{fStatus.textContent=tr('Copied. Paste it into a chat with the team.','已复制，请粘贴到和团队的聊天里。')},()=>{fStatus.textContent=t})}catch(e){fStatus.textContent=t}};
 fSend.onclick=async()=>{if(!DB)return;if(!fRate&&!fText.value.trim()){fStatus.textContent=tr('Pick a rating or write a few words first.','请先打分或写几句话。');return}
  fSend.disabled=true;fStatus.textContent=tr('Sending…','发送中…');
- try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v3.4',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
+ try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v3.5',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
  catch(e){fStatus.textContent=tr('Could not send: ','发送失败：')+((e&&e.message)||tr('try again later','请稍后再试'))}finally{fSend.disabled=!DB}};
 const GEO={lat0:23.0135,lon0:113.4005,cp:[[-324.8,-345.0,289.1,649.3],[-230.5,-379.3,363.4,665.7],[-151.6,-335.0,422.7,644.6],[-92.2,-367.1,441.1,689.2],[-96.3,-305.2,463.2,646.9],[-159.8,-222.3,440,557.5],[-178.3,-89.6,456.6,453.7],[88.1,1.1,655,463.5],[-34.8,275.3,655,266],[-288.9,456.7,493,120],[-199.8,494.3,554,120],[-205.9,223.4,482.2,271.5],[-234.6,295.2,477.1,227.1],[-155.7,276.4,548.6,253.2],[-178.3,329.5,548.6,217.4],[-133.2,202.4,546,289.1],[-175.2,154.8,483.9,311.5],[87.1,345.0,746,266],[56.4,425.7,747.2,221.1],[129.1,416.9,785.7,238.7],[120.9,285.3,744.3,317.6],[170.1,319.6,782.8,289.1],[257.2,324.0,838.1,294.5],[279.7,367.1,860.5,276.9],[327.9,345.0,877.4,292.7],[302.3,406.9,880.4,264.2],[222.3,402.5,842.7,255.1],[281.8,272.0,836,318.2],[346.3,289.7,874.9,315.8],[189.6,481.0,844.8,218.6],[235.7,498.7,871.5,218.6],[281.8,482.1,890.5,235],[315.6,-155.9,765,658.7],[-13.3,-268.7,523,642.2],[50.2,-252.1,569.9,646.5],[37.9,-315.1,541.4,690.1],[-434.4,96.2,264,246.1],[-367.8,123.8,328.8,246.1],[-349.4,255.4,353.7,177],[-426.2,194.6,281.2,177],[-614.9,-637.3,55.3,722],[560.9,-144.9,922,722],[286.9,568.0,922,192],[156.3,515.7,845,192],[69.2,717.4,845,45],[-468.0,340.3,262.6,100],[-442.6,18.8,246.8,297.9],[-380.1,46.4,311.7,297.9]],tri:[[20,8,7],[34,32,7],[28,32,41],[42,28,41],[28,42,24],[3,1,40],[1,0,40],[45,9,44],[9,10,44],[34,35,32],[32,35,41],[41,35,40],[35,3,40],[0,46,40],[46,45,40],[46,36,45],[6,46,0],[43,42,44],[1,5,0],[5,6,0],[46,47,36],[6,47,46],[27,20,7],[27,28,24],[22,27,24],[32,27,7],[28,27,32],[23,22,24],[22,23,26],[21,22,26],[27,21,20],[21,27,22],[38,9,45],[8,15,7],[13,15,8],[15,13,11],[42,25,24],[31,25,42],[25,23,24],[25,31,26],[23,25,26],[5,33,6],[33,34,7],[6,33,7],[4,33,5],[33,35,34],[35,33,3],[33,4,3],[16,47,6],[16,15,11],[16,6,7],[15,16,7],[36,39,45],[39,38,45],[38,12,9],[13,12,11],[12,38,11],[31,30,26],[30,29,26],[30,31,42],[43,30,42],[29,30,43],[10,18,44],[18,43,44],[2,5,1],[2,4,5],[2,1,3],[4,2,3],[37,16,11],[16,37,47],[38,37,11],[39,37,38],[47,37,36],[37,39,36],[9,14,10],[12,14,9],[14,12,13],[14,13,8],[18,14,8],[14,18,10],[19,29,43],[18,19,43],[29,19,26],[19,21,26],[21,17,20],[19,17,21],[17,19,18],[20,17,8],[17,18,8]],H:[0.795913,0.158797,594.631,0.324534,-0.682956,467.657,0.000143959,-8.68982e-05,1.0],out:[[136.3,-330.4],[-153.3,-452.1],[-363.7,-539.5],[-386.1,-503.8],[-394.6,-509.2],[-411.4,-531.8],[-423.2,-559.4],[-427.3,-573.1],[-592.7,-644.2],[-604.6,-643.9],[-614.9,-637.3],[-617.4,-630.5],[-538.8,-289.7],[-513.0,-137.9],[-501.4,-12.9],[-468.0,340.3],[-423.5,423.5],[-372.2,505.2],[-346.3,543.6],[-315.1,564.5],[-174.7,620.9],[-160.2,626.6],[-33.7,677.5],[69.2,717.4],[156.3,515.7],[286.9,568.0],[300.0,534.7],[396.4,289.5],[435.4,190.6],[560.9,-144.9],[546.9,-153.3],[449.0,-194.6],[315.6,-248.2]]};
 const geoM=(la,lo)=>[(lo-GEO.lon0)*111320*Math.cos(GEO.lat0*Math.PI/180),(la-GEO.lat0)*110574];
@@ -646,10 +649,12 @@ function meStop(silent){if(ME.watch!=null&&navigator.geolocation)navigator.geolo
 zme.onclick=()=>ME.on?meStop():meStart();
 useMeB.onclick=()=>{if(!ME.on){meStart();return}ME.follow=true;if(ZC.me){st.from='me';fromSel.value='me';render()}};
 
-/* ---------- 3D view: own projection, no libraries ---------- */
-const T3={cx:500,cy:385,tilt:.56,zs:.9},CB0={...CB};
-const P2=(x,y,z)=>{if(!S3)return[x,y];const c=Math.cos(S3.th),s=Math.sin(S3.th),dx=x-T3.cx,dy=y-T3.cy;return[T3.cx+dx*c-dy*s,T3.cy+(dx*s+dy*c)*T3.tilt-(z||0)*T3.zs]};
-const unP2=(sx,sy)=>{const c=Math.cos(S3.th),s=Math.sin(S3.th),a=sx-T3.cx,b=(sy-T3.cy)/T3.tilt;return[T3.cx+a*c+b*s,T3.cy-a*s+b*c]};
+/* ---------- views: rotate in 2D and 3D, tilt, 3D blocks; own projection, no libraries ---------- */
+const T3={cx:500,cy:385},CB0={...CB};
+const isProj=()=>!!S3||Math.abs(VW.th)>1e-6;
+const tl=()=>S3?VW.tilt:1,zs=()=>S3?1.08*Math.sqrt(Math.max(0,1-VW.tilt*VW.tilt)):0;
+const P2=(x,y,z)=>{if(!isProj())return[x,y];const c=Math.cos(VW.th),s=Math.sin(VW.th),dx=x-T3.cx,dy=y-T3.cy;return[T3.cx+dx*c-dy*s,T3.cy+(dx*s+dy*c)*tl()-(z||0)*zs()]};
+const unP2=(sx,sy)=>{const c=Math.cos(VW.th),s=Math.sin(VW.th),a=sx-T3.cx,b=(sy-T3.cy)/tl();return[T3.cx+a*c+b*s,T3.cy-a*s+b*c]};
 const HT={living:46,study:28,food:12,health:20,services:24,sport:22,other:14};
 const BLD=[];{let r3=11;const rn=()=>(r3=r3*16807%2147483647)/2147483647;
  for(const z of Z){if(z.k==='track')continue;
@@ -666,36 +671,51 @@ function sunPos(d,m){const now=new Date(new Date().toLocaleString('en-US',{timeZ
  const el=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H)),az=Math.atan2(-Math.cos(dec)*Math.sin(H),Math.sin(dec)*Math.cos(lat)-Math.cos(dec)*Math.sin(lat)*Math.cos(H));
  return{el:el/R,az:((az/R)+360)%360}}
 let EN=null;const enVec=()=>{if(EN)return EN;const b=geo2map(GEO.lat0,GEO.lon0),e=geo2map(GEO.lat0,GEO.lon0+.001),n=geo2map(GEO.lat0+.001,GEO.lon0),me=.001*111320*Math.cos(GEO.lat0*Math.PI/180),mn=.001*110574;return EN={E:[(e[0]-b[0])/me,(e[1]-b[1])/me],N:[(n[0]-b[0])/mn,(n[1]-b[1])/mn]}};
-const ground=document.getElementById('ground'),b3d=document.getElementById('b3d'),l3d=document.getElementById('l3d'),z3d=document.getElementById('z3d'),rot3=document.getElementById('rot3');
-function draw3D(d,m,tint){const th=S3.th,c=Math.cos(th),s=Math.sin(th),T=T3.tilt,dep=(x,y)=>(x-T3.cx)*s+(y-T3.cy)*c;
+const ground=document.getElementById('ground'),b3d=document.getElementById('b3d'),l3d=document.getElementById('l3d'),z3d=document.getElementById('z3d'),rot3=document.getElementById('rot3'),ztu=document.getElementById('ztu'),ztd=document.getElementById('ztd'),needle=document.getElementById('needle');
+function drawProj(d,m,tint){const th=VW.th,c=Math.cos(th),s=Math.sin(th),T=tl(),dep=(x,y)=>(x-T3.cx)*s+(y-T3.cy)*c;
  ground.setAttribute('transform',`matrix(${c.toFixed(5)} ${(T*s).toFixed(5)} ${(-s).toFixed(5)} ${(T*c).toFixed(5)} ${(T3.cx-T3.cx*c+T3.cy*s).toFixed(2)} ${(T3.cy-T*(T3.cx*s+T3.cy*c)).toFixed(2)})`);
- let out='';const sun=sunPos(d,m);
- if(sun.el>3){const{E,N}=enVec(),A=sun.az*Math.PI/180,k=1.34/Math.tan(sun.el*Math.PI/180),v=[-(Math.sin(A)*E[0]+Math.cos(A)*N[0])*k,-(Math.sin(A)*E[1]+Math.cos(A)*N[1])*k],op=Math.min(.32,.08+sun.el/60);
-  out+=`<g opacity="${op.toFixed(2)}">`+BLD.map(b=>{const o=b.pts.map(p=>[p[0]+v[0]*b.h,p[1]+v[1]*b.h]);return`<polygon class="shd" points="${pp(hull(b.pts.concat(o)).map(p=>P2(p[0],p[1],0)))}"/>`}).join('')+'</g>'}
- const order=BLD.map(b=>{const n=b.pts.length;return[dep(b.pts.reduce((a,p)=>a+p[0],0)/n,b.pts.reduce((a,p)=>a+p[1],0)/n),b]}).sort((a,b)=>a[0]-b[0]);
- for(const[,b] of order){const pts=b.pts,n=pts.length;let A=0;for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1]}
-  const fc=[];for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],ex=q[0]-p[0],ey=q[1]-p[1],nx=A>0?ey:-ey,ny=A>0?-ex:ex;if(nx*s+ny*c<=0)continue;const L=Math.hypot(nx,ny)||1;fc.push([dep((p[0]+q[0])/2,(p[1]+q[1])/2),p,q,(nx*c-ny*s)/L])}
-  fc.sort((a,b)=>a[0]-b[0]);const col=TY[b.t][1];
-  out+=`<g class="zone b3" data-z="${b.z}">`+fc.map(([,p,q,sx])=>`<polygon class="bl t-${b.t}" style="fill:${shade(col,.62+.2*sx)}" points="${pp([P2(p[0],p[1],0),P2(q[0],q[1],0),P2(q[0],q[1],b.h),P2(p[0],p[1],b.h)])}"/>`).join('')+
-   `<polygon class="bl t-${b.t} roof" points="${pp(pts.map(p=>P2(p[0],p[1],b.h)))}"/>`;
-  if(b.l){const q=P2(pts.reduce((a,p)=>a+p[0],0)/n,pts.reduce((a,p)=>a+p[1],0)/n,b.h);out+=`<text class="sl" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${b.l}</text>`}
-  out+='</g>'}
- out+=`<rect x="-600" y="-600" width="2200" height="2000" fill="#0b1640" opacity="${(+tint).toFixed(2)}" pointer-events="none"/>`;
+ let out='';
+ if(S3){const sun=sunPos(d,m);
+  if(sun.el>3){const{E,N}=enVec(),A=sun.az*Math.PI/180,k=1.34/Math.tan(sun.el*Math.PI/180),v=[-(Math.sin(A)*E[0]+Math.cos(A)*N[0])*k,-(Math.sin(A)*E[1]+Math.cos(A)*N[1])*k],op=Math.min(.32,.08+sun.el/60);
+   out+=`<g opacity="${op.toFixed(2)}">`+BLD.map(b=>{const o=b.pts.map(p=>[p[0]+v[0]*b.h,p[1]+v[1]*b.h]);return`<polygon class="shd" points="${pp(hull(b.pts.concat(o)).map(p=>P2(p[0],p[1],0)))}"/>`}).join('')+'</g>'}
+  const order=BLD.map(b=>{const n=b.pts.length;return[dep(b.pts.reduce((a,p)=>a+p[0],0)/n,b.pts.reduce((a,p)=>a+p[1],0)/n),b]}).sort((a,b)=>a[0]-b[0]);
+  for(const[,b] of order){const pts=b.pts,n=pts.length;let A=0;for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1]}
+   const fc=[];for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],ex=q[0]-p[0],ey=q[1]-p[1],nx=A>0?ey:-ey,ny=A>0?-ex:ex;if(nx*s+ny*c<=0)continue;const L=Math.hypot(nx,ny)||1;fc.push([dep((p[0]+q[0])/2,(p[1]+q[1])/2),p,q,(nx*c-ny*s)/L])}
+   fc.sort((a,b)=>a[0]-b[0]);const col=TY[b.t][1];
+   out+=`<g class="zone b3" data-z="${b.z}">`+fc.map(([,p,q,sx])=>`<polygon class="bl t-${b.t}" style="fill:${shade(col,.62+.2*sx)}" points="${pp([P2(p[0],p[1],0),P2(q[0],q[1],0),P2(q[0],q[1],b.h),P2(p[0],p[1],b.h)])}"/>`).join('')+
+    `<polygon class="bl t-${b.t} roof" points="${pp(pts.map(p=>P2(p[0],p[1],b.h)))}"/>`;
+   if(b.l){const q=P2(pts.reduce((a,p)=>a+p[0],0)/n,pts.reduce((a,p)=>a+p[1],0)/n,b.h);out+=`<text class="sl" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${b.l}</text>`}
+   out+='</g>'}
+  out+=`<rect x="-600" y="-600" width="2200" height="2000" fill="#0b1640" opacity="${(+tint).toFixed(2)}" pointer-events="none"/>`}
  b3d.innerHTML=out;
- let lb=Z.map(z=>{const[x,y]=ZC[z.id],q=P2(x,y,(ZH[z.id]||0)+6);return`<text class="lb hal" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" style="pointer-events:none">${z.id}</text>`}).join('');
- lb+=G.map(([n,x,y,t])=>{const q=P2(x,y,0);return`<g class="gate" data-g="gate${n}"><title>${t} Gate</title><line x1="${q[0].toFixed(1)}" y1="${q[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${(q[1]-16).toFixed(1)}" stroke="#fff" stroke-width="2"/><circle id="gd${n}" cx="${q[0].toFixed(1)}" cy="${(q[1]-26).toFixed(1)}" r="12" fill="#1f7a4a" stroke="#fff" stroke-width="2.5"/><text x="${q[0].toFixed(1)}" y="${(q[1]-21.5).toFixed(1)}" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" style="font-family:sans-serif;pointer-events:none">${n}</text></g>`}).join('');
+ let lb=Z.map(z=>{const[x,y]=ZC[z.id],q=P2(x,y,S3?(ZH[z.id]||0)+6:0);return`<text class="lb hal" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" style="pointer-events:none">${z.id}</text>`}).join('');
+ if(!S3)lb+=BLD.filter(b=>b.l).map(b=>{const n=b.pts.length,q=P2(b.pts.reduce((a,p)=>a+p[0],0)/n,b.pts.reduce((a,p)=>a+p[1],0)/n,0);return`<text class="sl" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${b.l}</text>`}).join('');
+ const up=S3?26:0;
+ lb+=G.map(([n,x,y,t])=>{const q=P2(x,y,0),X=q[0].toFixed(1),Y=q[1];return`<g class="gate" data-g="gate${n}"><title>${t} Gate</title>`+(S3?`<line x1="${X}" y1="${Y.toFixed(1)}" x2="${X}" y2="${(Y-16).toFixed(1)}" stroke="#fff" stroke-width="2"/>`:'')+`<circle cx="${X}" cy="${(Y-up).toFixed(1)}" r="19" fill="transparent"/><circle id="gd${n}" cx="${X}" cy="${(Y-up).toFixed(1)}" r="${S3?12:14}" fill="#1f7a4a" stroke="#fff" stroke-width="2.5"/><text x="${X}" y="${(Y-up+4.5).toFixed(1)}" fill="#fff" font-size="${S3?13:15}" font-weight="700" text-anchor="middle" style="font-family:sans-serif;pointer-events:none">${n}</text></g>`}).join('');
  l3d.innerHTML=lb}
-function fit3D(){const pts=[[55,722],[922,722],[922,192],[845,192],[845,45],[470,45],[262,100]];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
- for(const[x,y] of pts)for(const z of [0,60]){const q=P2(x,y,z);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
- Object.assign(CB,{x:x0-25,y:y0-30,w:x1-x0+50,h:y1-y0+60})}
-function set3D(on){on=!!on;S3=on?{th:-0.38}:null;svg.classList.toggle('s3d',on);z3d.setAttribute('aria-pressed',on);z3d.textContent=on?'2D':'3D';z3d.setAttribute('aria-label',on?'2D view':'3D view');rot3.hidden=!on;
- P.forEach(p=>{delete p._z});
- if(on)fit3D();else{Object.assign(CB,CB0);b3d.innerHTML='';l3d.innerHTML='';ground.removeAttribute('transform')}
- vb=fitVB();try{localStorage.setItem('gzic-3d',on?'1':'0')}catch(e){}render()}
-let rotT=0;function rot(dA){if(!S3)return;const a0=S3.th,a1=a0+dA,t0=performance.now(),mid=unP2(vb.x+vb.w/2,vb.y+vb.h/2),fit=vb.w>=FITW-1,id=++rotT;
- const step=t=>{if(id!==rotT||!S3)return;const k=Math.min(1,(t-t0)/380);S3.th=a0+(a1-a0)*(1-Math.pow(1-k,3));fit3D();const f=fitVB();if(fit)vb=f;else{const q=P2(mid[0],mid[1],0);vb.x=q[0]-vb.w/2;vb.y=q[1]-vb.h/2}render();if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function fitProj(){const pts=[[55,722],[922,722],[922,192],[845,192],[845,45],[470,45],[262,100]],zz=S3?[0,60]:[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(const[x,y] of pts)for(const z of zz){const q=P2(x,y,z);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+ Object.assign(CB,{x:x0-25,y:y0-(S3?30:12),w:x1-x0+50,h:y1-y0+(S3?60:24)})}
+function updNeedle(){const{N}=enVec(),c=Math.cos(VW.th),s=Math.sin(VW.th),x=N[0]*c-N[1]*s,y=(N[0]*s+N[1]*c)*tl();needle.setAttribute('transform',`rotate(${(Math.atan2(x,-y)*180/Math.PI).toFixed(1)})`)}
+function applyView(){const p=isProj();svg.classList.toggle('proj',p);svg.classList.toggle('s3d',!!S3);
+ if(p)fitProj();else{Object.assign(CB,CB0);b3d.innerHTML='';l3d.innerHTML='';ground.removeAttribute('transform')}
+ ztu.hidden=ztd.hidden=!S3;updNeedle()}
+const DEF_TH=-0.38,DEF_TL=.56;
+function set3D(on){on=!!on;S3=on?{}:null;if(on){VW.tilt=DEF_TL;if(Math.abs(VW.th)<1e-6)VW.th=DEF_TH}else{VW.tilt=1;if(Math.abs(VW.th-DEF_TH)<1e-6)VW.th=0}
+ z3d.setAttribute('aria-pressed',on);z3d.textContent=on?'2D':'3D';z3d.setAttribute('aria-label',on?'2D view':'3D view');
+ P.forEach(p=>{delete p._z});applyView();vb=fitVB();try{localStorage.setItem('gzic-3d',on?'1':'0')}catch(e){}render()}
+let animT=0,AT=null;function animView(th1,tl1,ms){AT={th:th1,tl:tl1};const th0=VW.th,tl0=VW.tilt,t0=performance.now(),fit=vb.w>=FITW-1,mid=unP2(vb.x+vb.w/2,vb.y+vb.h/2),id=++animT;
+ const step=t=>{if(id!==animT)return;const k=Math.min(1,(t-t0)/(ms||380)),e=1-Math.pow(1-k,3);VW.th=k>=1?th1:th0+(th1-th0)*e;if(S3)VW.tilt=k>=1?tl1:tl0+(tl1-tl0)*e;applyView();const f=fitVB();if(fit)vb=f;else{const q=P2(mid[0],mid[1],0);vb.x=q[0]-vb.w/2;vb.y=q[1]-vb.h/2}render();if(k<1)requestAnimationFrame(step);else AT=null};requestAnimationFrame(step)}
+const rot=dA=>animView((AT?AT.th:VW.th)+dA,AT?AT.tl:VW.tilt);
+const tilt=dT=>{if(S3)animView(AT?AT.th:VW.th,Math.max(.3,Math.min(.95,(AT?AT.tl:VW.tilt)+dT)))};
+function resetView(){animT++;AT=null;VW.th=((VW.th%(2*Math.PI))+3*Math.PI)%(2*Math.PI)-Math.PI;animView(0,S3?DEF_TL:VW.tilt)}
+let lvRaf=0;function liveView(am,as){animT++;AT=null;applyView();fitVB();if(am){const q=P2(am[0],am[1],0);vb.x+=q[0]-as[0];vb.y+=q[1]-as[1]}setVB();if(!lvRaf)lvRaf=requestAnimationFrame(()=>{lvRaf=0;render()})}
 z3d.onclick=()=>set3D(!S3);
 document.getElementById('zrl').onclick=()=>rot(-Math.PI/4);document.getElementById('zrr').onclick=()=>rot(Math.PI/4);
+ztu.onclick=()=>tilt(.1);ztd.onclick=()=>tilt(-.1);document.getElementById('zN').onclick=resetView;
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.closest&&e.target.closest('input,select,textarea')))return;const k=(e.key||'').toLowerCase();
+ if(k==='q')rot(-Math.PI/12);else if(k==='e')rot(Math.PI/12);else if(k==='w')tilt(.08);else if(k==='s')tilt(-.08);else if(k==='n')resetView();else return;e.preventDefault()});
+updNeedle();
 const I18N={iam:['I am at','我在'],ineed:['I need','我需要'],tip1:['Tip: click a building or a gate on the map to see what is inside and until when it is open.','提示：点击地图上的建筑或校门，看看里面有什么、营业到几点。'],help1:['Students can help:','同学们可以帮忙：'],help2:['add photos, menus and notes like “temporarily closed” or “open again” in the','在这里添加照片、菜单和“临时关闭/恢复营业”等信息：'],onlyOpen:['Open now only','只看营业中'],tabFind:['Find a place','找地方'],tabUpd:['Updates','动态'],qph:['Search: canteen, laundry, gate, D5…','搜索：食堂、洗衣房、校门、D5…'],mqph:['Search a place or room, e.g. D5-c104','搜索地点或房间号，如 D5-c104'],uplace:['Place','地点'],ukind:['What changed','发生了什么'],udet:['Details','详情'],udetph:['e.g. Closed today for cleaning, back tomorrow at 07:00','例如：今天清洁停业，明天 07:00 恢复'],uphoto:['Photo (optional)','照片（可选）'],uname:['Your name (optional)','你的名字（可选）'],usend:['Send update','发送动态'],ulatest:['Latest updates','最新动态'],fhead:['Feedback about this app','对本应用的反馈'],ftip:['Testing the app for us? Tell us what you tried and what was confusing.','在帮我们测试吗？告诉我们你尝试了什么、哪里不清楚。'],ftext:['What did you try? What was hard?','你尝试了什么？哪里比较难？'],fname:['Name (optional)','名字（可选）'],fsend:['Send feedback','发送反馈'],fcopy:['Copy feedback text','复制反馈文字'],unote:['Students can add photos, menus and notes such as “temporarily closed” or “open again”. Pick a place, choose what changed and send. Updates are visible to everyone who can open this page.','同学们可以添加照片、菜单以及“临时关闭”“恢复营业”等信息。选择地点和变化内容后发送，所有能打开此页面的人都能看到。'],now:['Now','现在'],useme:['📍 Use my location','📍 使用我的位置']};
 const langB=document.getElementById('lang');
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';langB.textContent=LANG==='zh'?'EN':'中文';
@@ -705,7 +725,7 @@ function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';lang
 langB.onclick=()=>{LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('gzic-lang',LANG)}catch(e){}applyLang();render();renderUpdates()};
 applyLang();
 readHash();
-window.GZIC={P,stat,recommend,walk,showTab,geo2map,meFix,campusDist,ME:()=>ME,set3D:o=>set3D(o),rot:d=>rot(d),v3d:()=>S3&&+S3.th.toFixed(3),sun:(d,m)=>sunPos(d,m),set:(o)=>{Object.assign(st,o);fromSel.value=st.from;needSel.value=st.need;render()}};
+window.GZIC={P,stat,recommend,walk,showTab,geo2map,meFix,campusDist,ME:()=>ME,set3D:o=>set3D(o),rot:d=>rot(d),tilt:d=>tilt(d),reset:()=>resetView(),v3d:()=>S3&&+VW.th.toFixed(3),view:()=>({th:+VW.th.toFixed(3),tilt:+VW.tilt.toFixed(3),s3:!!S3,proj:isProj()}),sun:(d,m)=>sunPos(d,m),set:(o)=>{Object.assign(st,o);fromSel.value=st.from;needSel.value=st.need;render()}};
 render();
 try{if(localStorage.getItem('gzic-3d')==='1')set3D(true)}catch(e){}
 const tick=setInterval(()=>{if(!st.sim)render()},30000);
