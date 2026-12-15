@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GZIC Open Now</title>
+<style>
+/* VOICE everyday: a student tool checked on the way to dinner
+   IDEA the graphite wayfinding board at the campus gates, made alive: it lights up, dims at night, points the way
+   PICTURE the campus plan filling the screen; buildings coloured by type, pins by open/closed, a route to the pick
+   COLOUR graphite board, lilac-white plate, river blue, sign green; amber for closing soon
+   TYPE system sans (works offline and in China) with PingFang / YaHei for Chinese
+   LAYOUT one screen: map left + panel right on laptops; map top + panel bottom beside a chat or on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f6,#141518);--ink:light-dark(#18191c,#ececf0);--mut:light-dark(#5b5e66,#a3a6b0);--card:light-dark(#fff,#1d1e22);--line:light-dark(#dcdde2,#2f3137);--board:#303236;--open:light-dark(#127a45,#45d08a);--soon:light-dark(#a95f00,#f2a93b);--shut:light-dark(#6d7079,#8d909a);--green:#1f7a4a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+header{background:#26272a;color:#f2f2f4;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(20px,2.6vw,26px);line-height:1.1;letter-spacing:-.01em;margin:0;font-weight:700}
+.sub{margin:2px 0 0;color:#b9bac2;font-size:13px}
+.sub b{color:#7ee2a8}
+.time{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.time b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.time small{display:block;color:#b9bac2;font-size:12px}
+.sim-on .time b{color:#f2c46b}
+.time select,.time input{background:#38393e;border:1px solid #4a4b51;color:#f2f2f4;border-radius:8px;padding:6px 8px;min-height:36px}
+.time button{background:#f2c46b;color:#1c1d21;border:0;border-radius:8px;padding:6px 12px;min-height:36px;font-weight:600;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
+@media(max-width:899px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,64%) minmax(0,36%)}}
+.big .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.big .panel{display:none}
+.mapwrap{position:relative;background:var(--board);min-height:0;overflow:hidden}
+#map{position:absolute;left:0;top:0;width:100%;height:calc(100% - 40px);touch-action:none;cursor:grab;user-select:none}
+#map.drag{cursor:grabbing}
+.zb{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zb button{width:40px;height:40px;border-radius:10px;border:0;background:#f2f2f4;color:#222;font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #5aa9ff;outline-offset:2px}
+.types{position:absolute;left:8px;right:8px;bottom:5px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;z-index:2;align-items:center}
+.types::-webkit-scrollbar{display:none}
+.tbtn{flex:none;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.18);background:rgba(30,31,34,.82);color:#ececf0;border-radius:999px;padding:3px 10px;min-height:30px;font-size:12px;font-weight:500;cursor:pointer}
+.tbtn i{width:12px;height:12px;border-radius:3px}
+.tbtn[aria-pressed=true]{background:#f2f2f4;color:#1c1d21}
+.stl{flex:none;display:flex;gap:10px;color:#d6d7dd;font-size:12px;padding:0 8px;background:rgba(30,31,34,.82);border-radius:999px;min-height:30px;align-items:center}
+.stl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.zone{cursor:pointer}
+.zone .pl{fill:#e7e6f0;transition:fill .15s}
+.zone:hover .pl{fill:#f6f5fc}
+.zone.on .pl{fill:#d4ecdd}
+.bl{fill:#2c2b33;transition:opacity .2s;filter:url(#sh)}
+.t-food{fill:#e0762b}.t-study{fill:#3159c4}.t-living{fill:#7b52b9}.t-sport{fill:#2f8a57}.t-health{fill:#d23f4a}.t-services{fill:#14858f}.t-other{fill:#5b5966}
+#map[data-hl] .bl{opacity:.15}
+#map[data-hl=food] .t-food,#map[data-hl=study] .t-study,#map[data-hl=living] .t-living,#map[data-hl=sport] .t-sport,#map[data-hl=health] .t-health,#map[data-hl=services] .t-services,#map[data-hl=other] .t-other{opacity:1}
+.trk{fill:none;stroke:#2f8a57;filter:none}
+.lb{fill:#fff;font:700 var(--lb,20px) sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.lb.dk{fill:#4a4955}
+.lb.hal{fill:#2c2b33;paint-order:stroke;stroke:#eeedf5;stroke-width:5px;stroke-linejoin:round}
+.sl{fill:#fff;font:600 var(--sl,10px) sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;opacity:0;transition:opacity .2s}
+#map.zoomed .sl{opacity:1}
+#map.zoomed .lb.hal{opacity:.35}
+.st{fill:#cfd0d6;font:500 15px sans-serif;text-anchor:middle}
+.gate{cursor:pointer}
+.gate:hover circle{stroke-width:4}
+.pin{cursor:pointer}
+.pin.wc{display:none}
+#map.zoomed .pin.wc,#map.showwc .pin.wc,.pin.wc.on{display:inline}
+.pin.on circle{stroke:#ffd34d;stroke-width:5}
+.busline{fill:none;stroke:#0e9aa7;stroke-width:4;stroke-dasharray:2 7;stroke-linecap:round;opacity:.85;pointer-events:none}
+.route{fill:none;stroke:#c8102e;stroke-width:5;stroke-dasharray:10 8;stroke-linecap:round;animation:dash 1.2s linear infinite}
+.here-ring{fill:none;stroke:#c8102e;stroke-width:3;animation:ping 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes dash{to{stroke-dashoffset:-18}}
+@keyframes ping{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(2.6)}}
+@media(prefers-reduced-motion:reduce){.route,.here-ring{animation:none}.here-ring{display:none}.zone .pl{transition:none}}
+#night{pointer-events:none;transition:opacity .6s}
+.pop{position:absolute;right:12px;top:62px;width:min(320px,calc(100% - 76px));background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);max-height:calc(100% - 120px);overflow:auto;z-index:3}
+.pop h3{margin:0 30px 4px 0;font-size:18px;line-height:1.25}
+.pop .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff}
+.pop ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.pop li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;cursor:pointer}
+.pop li .dot{margin-top:4px}
+.pop li small{grid-column:2;font-size:13px}
+.pop .big2{font-size:16px;font-weight:600;margin:8px 0 2px}
+.pop p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.pop .x{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:22px;cursor:pointer}
+.pop .acts{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap}
+.panel{background:var(--bg);overflow:auto;border-left:1px solid var(--line);min-height:0;overscroll-behavior:contain}
+@media(max-width:899px){.panel{border-left:0;border-top:1px solid var(--line)}}
+.tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1.1fr 1fr .8fr;background:var(--bg);border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:12px 8px;font-weight:600;cursor:pointer;color:var(--mut)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.pane{padding:14px;display:grid;gap:12px;align-content:start}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f2 label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.pane select,.pane input[type=search]{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:42px;width:100%}
+.res{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--open) 10%,var(--card));border:1px solid color-mix(in srgb,var(--open) 35%,transparent)}
+.res.none{background:color-mix(in srgb,var(--soon) 10%,var(--card));border-color:color-mix(in srgb,var(--soon) 40%,transparent)}
+.res b.big{display:block;font-size:20px;line-height:1.25}
+.res p{margin:4px 0 0}
+.res ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mut)}
+.res .why{color:var(--mut);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;align-items:center;gap:8px;font-size:14px}
+.row input{width:18px;height:18px;accent-color:var(--green)}
+.lnk{background:none;border:0;color:var(--open);font-size:14px;font-weight:500;cursor:pointer;padding:4px 0;text-decoration:underline}
+.list{display:grid;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px}
+.card.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.dot{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--shut)}
+.dot.open{background:var(--open)}.dot.soon{background:var(--soon)}
+.card h3{margin:0;font-size:16px;font-weight:600;line-height:1.3}
+.card h3 small,.pop h3 small{font-weight:500;color:var(--mut);font-size:13px;margin-left:6px}
+.meta{grid-column:2;color:var(--mut);font-size:13px}
+.stat{grid-column:2;font-size:14px;font-weight:600}
+.stat.open{color:var(--open)}.stat.soon{color:var(--soon)}.stat.shut{color:var(--shut)}
+.hrs{grid-column:2;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px}
+.hrs span{white-space:nowrap}
+.hrs .now{font-weight:700}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--soon) 16%,transparent);color:var(--soon)}
+.tag.ok{background:color-mix(in srgb,var(--open) 14%,transparent);color:var(--open)}
+.empty{color:var(--mut);padding:8px 2px}
+.tip{margin:0;color:var(--mut);font-size:13px}
+.ul{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.pane textarea,.pane input[type=text],.pane input[type=file]{font:inherit;color:var(--ink);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:10px;min-height:44px;font-weight:600;cursor:pointer}
+.btn:disabled,.pane :disabled{opacity:.45;cursor:not-allowed}
+.uh{margin:6px 0 0;font-size:15px}
+.ucard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:4px;font-size:14px}
+.ucard img{max-width:100%;border-radius:8px}
+.ucard small{color:var(--mut)}
+.rep{grid-column:2;font-size:13px;font-weight:600;color:#c8102e}
+.repok{grid-column:2;font-size:13px;font-weight:600;color:var(--open)}
+.ct a{color:var(--open);white-space:nowrap}
+.addu{grid-column:2;justify-self:start;font-size:13px}
+[hidden]{display:none!important}
+.slw{display:grid;gap:0;width:clamp(150px,22vw,300px)}
+.slw input{width:100%;accent-color:#f2c46b;min-height:26px;margin:0}
+.ticks{display:flex;justify-content:space-between;font-size:10px;color:#9fa0a8;padding:0 4px;line-height:1}
+.ghost{background:#38393e!important;color:#f2f2f4!important;border:1px solid #4a4b51!important;width:38px;padding:0!important}
+.lang{width:auto!important;padding:0 10px!important;min-width:48px}
+.ghost[aria-pressed=true]{background:#f2c46b!important;color:#1c1d21!important}
+.msearch{position:absolute;left:64px;top:12px;width:min(420px,calc(100% - 76px));z-index:3}
+.msearch input{width:100%;font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:0;background:#f2f2f4;color:#1c1d21;box-shadow:0 2px 8px rgba(0,0,0,.3);min-height:40px}
+.mqmsg{margin-top:6px;background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.intro{position:absolute;left:12px;bottom:48px;width:min(330px,calc(100% - 24px));background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:4}
+.intro b{display:block;font-size:16px;margin-bottom:2px}
+.intro p{margin:0 0 8px;color:var(--mut);font-size:14px}
+.intro .acts{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.intro .dots{color:var(--mut);font-size:12px}
+.intro .btn{min-height:36px;padding:0 14px}
+.toast{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);background:#1c1d21;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;z-index:5;max-width:90%;overflow-wrap:anywhere}
+.card{position:relative}
+.fav{position:absolute;right:6px;top:4px;background:none;border:0;font-size:20px;line-height:1;color:var(--mut);cursor:pointer;width:36px;height:36px}
+.fav[aria-pressed=true]{color:#e0a400}
+.card h3{padding-right:30px}
+.rates{display:flex;gap:6px}
+.rates button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.rates button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.row2 .btn{flex:1 1 140px;padding:0 12px}
+.ghost2{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.foot{padding:4px 14px 18px;color:var(--mut);font-size:12px}
+.foot a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>GZIC Open Now</h1>
+    <p class="sub">华南理工大学广州国际校区 · <span id="openn"></span></p>
+  </div>
+  <div class="time">
+    <div><b id="clk">--:--</b><small id="clkd">China Standard Time</small></div>
+    <select id="sd" aria-label="Day of week"></select>
+    <div class="slw"><input type="range" id="slider" min="0" max="1435" step="5" aria-label="Time of day"><div class="ticks" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+    <button id="play" class="ghost" aria-label="Play the day from 06:00" aria-pressed="false">▶</button>
+    <input type="time" id="st" aria-label="Exact time">
+    <button id="lang" class="ghost lang" aria-label="Switch language / 切换语言">中文</button>
+    <button id="snow" hidden data-i18n="now">Now</button>
+  </div>
+</header>
+<main class="app">
+  <section class="mapwrap">
+    <svg id="map" viewBox="0 0 1000 770" role="img" aria-label="Campus plan with places marked"></svg>
+    <div class="zb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zr" aria-label="Show whole campus">⟲</button><button id="zbig" aria-label="Map only" aria-pressed="false">⤢</button><button id="zhelp" aria-label="How to use">?</button></div>
+    <div class="msearch"><input id="mq" list="mql" data-i18n-ph="mqph" placeholder="Search a place or room, e.g. D5-c104" aria-label="Search the map" autocomplete="off"><datalist id="mql"></datalist><div id="mqmsg" class="mqmsg" hidden></div></div>
+    <div class="intro" id="intro" hidden></div>
+    <div class="toast" id="toast" hidden></div>
+    <div class="pop" id="pop" hidden></div>
+    <div class="types" id="types" aria-label="Highlight buildings by type"></div>
+  </section>
+  <aside class="panel" id="panel">
+    <div class="tabs" role="tablist"><button class="tab" id="tab-find" role="tab" aria-selected="true" data-i18n="tabFind">Find a place</button><button class="tab" id="tab-places" role="tab" aria-selected="false">All places</button><button class="tab" id="tab-updates" role="tab" aria-selected="false" data-i18n="tabUpd">Updates</button></div>
+    <div class="pane" id="pane-find" role="tabpanel">
+      <div class="f2">
+        <label for="from"><span data-i18n="iam">I am at</span><select id="from"></select></label>
+        <label for="need"><span data-i18n="ineed">I need</span><select id="need"></select></label>
+      </div>
+      <div id="result" aria-live="polite"></div>
+      <p class="tip" data-i18n="tip1">Tip: click a building or a gate on the map to see what is inside and until when it is open.</p>
+      <p class="tip"><b data-i18n="help1">Students can help:</b> <span data-i18n="help2">add photos, menus and notes like “temporarily closed” or “open again” in the</span> <button class="lnk" id="goUpd" data-i18n="tabUpd">Updates</button></p>
+    </div>
+    <div class="pane" id="pane-places" role="tabpanel" hidden>
+      <input type="search" id="q" data-i18n-ph="qph" placeholder="Search: canteen, laundry, gate, D5…" aria-label="Search places">
+      <div class="chips" id="chips"></div>
+      <label class="row"><input type="checkbox" id="onlyOpen"> <span data-i18n="onlyOpen">Open now only</span></label>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="pane" id="pane-updates" role="tabpanel" hidden>
+      <p class="tip" id="u-note" data-i18n="unote">Students can add photos, menus and notes such as “temporarily closed” or “open again”. Pick a place, choose what changed and send. Updates are visible to everyone who can open this page.</p>
+      <div class="f2">
+        <label for="u-place"><span data-i18n="uplace">Place</span><select id="u-place"></select></label>
+        <label for="u-kind"><span data-i18n="ukind">What changed</span><select id="u-kind"><option value="closed">Temporarily closed</option><option value="open">Open again / as usual</option><option value="hours">New opening hours</option><option value="menu">Menu or prices</option><option value="photo">Photo</option><option value="other">Other note</option></select></label>
+      </div>
+      <label class="ul" for="u-text"><span data-i18n="udet">Details</span><textarea id="u-text" data-i18n-ph="udetph" rows="3" maxlength="400" placeholder="e.g. Closed today for cleaning, back tomorrow at 07:00"></textarea></label>
+      <label class="ul" id="u-photo-l" for="u-photo"><span data-i18n="uphoto">Photo (optional)</span><input type="file" id="u-photo" accept="image/*"></label>
+      <label class="ul" for="u-name"><span data-i18n="uname">Your name (optional)</span><input type="text" id="u-name" maxlength="40" autocomplete="off"></label>
+      <button class="btn" id="u-send" data-i18n="usend">Send update</button>
+      <p class="tip" id="u-status" aria-live="polite"></p>
+      <h3 class="uh" data-i18n="ulatest">Latest updates</h3>
+      <div id="u-list" class="list"></div>
+      <h3 class="uh" data-i18n="fhead">Feedback about this app</h3>
+      <p class="tip" data-i18n="ftip">Testing the app for us? Tell us what you tried and what was confusing.</p>
+      <div class="rates" id="f-rate" role="group" aria-label="Rating from 1 to 5"><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button><button data-r="4">4</button><button data-r="5">5</button></div>
+      <label class="ul" for="f-text"><span data-i18n="ftext">What did you try? What was hard?</span><textarea id="f-text" rows="3" maxlength="600"></textarea></label>
+      <label class="ul" for="f-name"><span data-i18n="fname">Name (optional)</span><input type="text" id="f-name" maxlength="40" autocomplete="off"></label>
+      <div class="row2"><button class="btn" id="f-send" data-i18n="fsend">Send feedback</button><button class="btn ghost2" id="f-copy" data-i18n="fcopy">Copy feedback text</button></div>
+      <p class="tip" id="f-status" aria-live="polite"></p>
+    </div>
+    <div class="foot"><b>v3.2</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid.</div>
+  </aside>
+</main>
+<script>
+{
+const ALL=[0,1,2,3,4,5,6],WD=[1,2,3,4,5],WE=[0,6];
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+let LANG='en';try{if(localStorage.getItem('gzic-lang')==='zh')LANG='zh'}catch(e){}
+const tr=(en,zh)=>LANG==='zh'?zh:en;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DNZ=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'],DSZ=['周日','周一','周二','周三','周四','周五','周六'];
+const CATZ={food:'餐饮',shop:'商店',laundry:'洗衣',study:'学习',sport:'运动',health:'医疗',service:'服务',parcel:'快递',wc:'卫生间',bus:'公交',gate:'校门'};
+const MEALZ={breakfast:'早餐',lunch:'午餐',dinner:'晚餐','late snack':'夜宵'};
+const catN=k=>tr(CAT[k],CATZ[k]),dayN=d=>tr(DN[d],DNZ[d]),dayS=d=>tr(DS[d],DSZ[d]),meal=l=>l?tr(l,MEALZ[l]||l):'';
+const nm=p=>tr(p.n,p.zh),nm2=p=>tr(p.zh,p.n);
+const CAT={food:'Food',shop:'Shops',laundry:'Laundry',study:'Study',sport:'Sport',health:'Health',service:'Services',parcel:'Parcels',wc:'Restrooms',bus:'Buses',gate:'Gates'};
+const P=[
+ {id:'d5c',tel:['13883014279'],u:0.42,v:0.87,n:'D5 Canteen',zh:'D5餐厅',b:'D5',c:'food',w:'D5a–b, floors 1–2, dorm area',s:[{d:ALL,r:[['06:30','09:00','breakfast'],['11:00','13:00','lunch'],['17:00','19:00','dinner'],['20:30','22:30','late snack']]}],ok:1},
+ {id:'b1c',tel:['18676979798'],u:0.27,v:0.38,n:'B1 Canteen',zh:'快乐食间 B1餐厅',b:'B1',c:'food',w:'B1e, next to the teaching area',s:[{d:ALL,r:[['11:00','13:00','lunch']]}],ok:2},
+ {id:'f5c',tel:['13435673034'],u:0.2,v:0.22,n:'F5 Canteen',zh:'F5餐厅',b:'F5',c:'food',w:'F5, floors 1–2',s:[{d:ALL,r:[['07:00','09:00','breakfast'],['11:00','13:00','lunch'],['17:00','19:00','dinner']]}],ok:0},
+ {id:'e5s',n:'Lingyun Street cafés',zh:'凌云街',b:'E5',c:'food',w:'E5, innovation centre',s:[{d:ALL,r:[['10:00','22:30']]}],ok:3},
+ {id:'c3k',u:0.75,v:0.2,n:'C3 Café',zh:'C3咖啡厅',b:'C3',c:'food',w:'C3',s:[{d:ALL,r:[['08:00','22:30']]}],ok:3},
+ {id:'d5m',tel:['4008200996'],u:0.1,v:0.92,n:'FamilyMart (24 h)',zh:'全家便利店',b:'D5',c:'shop',w:'next to the D5 canteen (D5b / D5c)',s:[{d:ALL,r:[['00:00','24:00']]}],ok:5},
+ {id:'d5l',u:0.78,v:0.4,n:'Self-service laundry, D5',zh:'自助洗衣房',b:'D5',c:'laundry',w:'D5e floor 1 and D5d floor 2',s:[{d:ALL,r:[['00:00','24:00']]}],ok:8},
+ {id:'f5l',u:0.75,v:0.78,n:'Laundry, F5 dorms',zh:'洗衣房',b:'F5',c:'laundry',w:'one in every dorm building',s:[{d:ALL,r:[['00:00','24:00']]}],ok:0},
+ {id:'e3b',web:'https://www2.scut.edu.cn/gzic_en/2021/1117/c32042a459533/page.htm',n:'Library',zh:'图书馆',b:'E3',c:'study',w:'E3',s:[{d:ALL,r:[['08:00','22:30']]}],ok:3},
+ {id:'d6g',u:0.2,v:0.6,n:'Gymnasium and sports field',zh:'体育馆/运动场',b:'D6',c:'sport',w:'D6',s:[{d:ALL,r:[['08:00','22:30']]}],ok:3},
+ {id:'d6p',n:'Swimming pool',zh:'游泳馆',b:'D6',c:'sport',w:'D6, at the stadium',u:0.85,v:0.2,s:[{d:ALL,r:[['08:00','21:30']]}],ok:3},
+ {id:'e5g',n:'E5 Gym',zh:'健身房',b:'E5',c:'sport',w:'E5, innovation centre',u:0.75,v:0.8,s:[{d:ALL,r:[['08:00','22:30']]}],ok:3},
+ {id:'a5h',tel:['19860205790','020-81182120'],web:'https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm',u:0.75,v:0.5,n:'Campus clinic',zh:'校区综合门诊部',b:'A5',c:'health',w:'A5b',info:'Departments: internal medicine, surgery, integrated Chinese–Western medicine, traditional Chinese medicine, dental, radiology (X-ray), laboratory tests. Emergency: call 120 first, then the clinic duty line below (24 hours).',s:[{d:ALL,r:[['08:20','22:30']]}],ok:8},
+ {id:'g1',n:'South Gate (Gate 1)',zh:'南大门',b:'gate1',c:'gate',w:'Xingye Avenue, main entrance',s:[{d:ALL,r:[['00:00','24:00']]}],ok:4},
+ {id:'g4',n:'North Gate (Gate 4)',zh:'北大门',b:'gate4',c:'gate',w:'Nanda Avenue, main entrance',s:[{d:ALL,r:[['00:00','24:00']]}],ok:4},
+ {id:'g2',n:'Southwest Gate (Gate 2)',zh:'西南门',b:'gate2',c:'gate',w:'Nancun East Line, side gate',s:[{d:ALL,r:[['06:30','21:30']]}],ok:3},
+ {id:'g3',n:'Northwest Gate (Gate 3)',zh:'西北门',b:'gate3',c:'gate',w:'Nancun East Line, side gate',s:[{d:ALL,r:[['06:30','21:30']]}],ok:3},
+ {id:'g5',n:'Northeast Gate (Gate 5)',zh:'东北门',b:'gate5',c:'gate',w:'Xingjiao Road, side gate',s:[{d:ALL,r:[['06:30','21:30']]}],ok:3},
+ {id:'g6',n:'Southeast Gate (Gate 6)',zh:'东南门',b:'gate6',c:'gate',w:'Xingjiao Road, side gate',s:[{d:ALL,r:[['06:30','21:30']]}],ok:3},
+ {id:'cn',tel:['19157443526'],n:'F5 Cainiao station (Taobao parcels)',zh:'菜鸟驿站',b:'F5',c:'parcel',w:'F5d, floor 1',u:0.75,v:0.22,s:[{d:ALL,r:[['00:00','24:00']]}],ok:10,info:'Staffed 09:30–20:00; self-service pick-up (scan in) at other times. Delivery address for F5 dorms: …广州国际校区F5d菜鸟驿站. Phone below: station manager.'},
+ {id:'sf',tel:['95338'],n:'SF Express',zh:'顺丰速运',b:'F5',c:'parcel',w:'at the Cainiao station, F5d (amap)',u:0.98,v:0.36,s:[{d:ALL,r:[['09:00','22:30']]}],ok:3},
+ {id:'mcd',tel:['020-81181515','400-920-0205'],web:'https://www.mcdonalds.com.cn/',n:"McDonald's",zh:'麦当劳',b:'E5',c:'food',w:'E5a, room 114',u:0.25,v:0.18,s:[{d:ALL,r:[['07:00','23:00']]}],ok:5},
+ {id:'sbx',tel:['020-81181518'],web:'https://www.starbucks.com.cn/',n:'Starbucks',zh:'星巴克',b:'E3',c:'food',w:'E3 library',u:0.88,v:0.12,s:[{d:ALL,r:[['07:45','18:30']]}],ok:5},
+ {id:'lk',tel:['4000100100'],web:'https://www.lkcoffee.com/',n:'Luckin Coffee',zh:'瑞幸咖啡',b:'E5',c:'food',w:'E5 area (approximate position, amap)',u:0.6,v:0.1,s:[{d:WD,r:[['07:00','18:00']]},{d:WE,r:[['09:00','20:00']]}],ok:5},
+ {id:'cot',n:'Cotti Coffee',zh:'库迪咖啡',b:'F5',c:'food',w:'F5 canteen',u:0.2,v:0.45,s:[{d:ALL,r:[['08:00','22:30']]}],ok:3},
+ {id:'lix',n:'Lixiang Coffee',zh:'鲤享咖',b:'D3',c:'food',w:'D3, east side',u:0.9,v:0.5,s:[{d:ALL,r:[['08:00','22:30']]}],ok:3},
+ {id:'opt',n:'Optical shop',zh:'粤明眼镜',b:'E5',c:'shop',w:'E5, room C105',u:0.25,v:0.85,s:[{d:ALL,r:[['09:00','22:30']]}],ok:3},
+ {id:'f5dc',n:'Dry cleaning',zh:'干洗店',b:'E5',c:'service',w:'E5',u:0.08,v:0.35,s:[{d:ALL,r:[['09:00','22:30']]}],ok:7},
+ {id:'f5ph',n:'Phone screens & accessories',zh:'手机贴膜配件',b:'E5',c:'shop',w:'E5',u:0.92,v:0.35,s:[{d:ALL,r:[['09:00','22:30']]}],ok:7},
+ {id:'f5fr',n:'Fruit shop (E5)',zh:'水果店',b:'E5',c:'shop',w:'E5',u:0.92,v:0.62,s:[{d:ALL,r:[['09:00','22:30']]}],ok:7},
+ {id:'fgym',n:'Free gym (dorms)',zh:'免费健身房',b:'D5',c:'sport',w:'D5g, room 103',u:0.7,v:0.08,s:[{d:ALL,r:[['07:00','09:00'],['15:00','22:00']]}],ok:9,info:'Free for students. Closed 09:00–15:00.'},
+ {id:'mx',web:'https://www.mxbc.com/',n:'Mixue (bubble tea)',zh:'蜜雪冰城',b:'F5',c:'food',w:'F5b',u:0.72,v:0.66,s:[{d:ALL,r:[['10:00','22:30']]}],ok:7},
+ {id:'mail',n:'D5 parcel room (main)',zh:'D5g快递收发室',b:'D5',c:'parcel',w:'D5g, floor 1',u:0.93,v:0.1,s:[{d:ALL,r:[['09:00','22:00']]}],ok:8,info:'Main parcel room for A4 and D5 dorms, most couriers. Delivery address: 广东省广州市番禺区兴业大道东777号华南理工大学广州国际校区D5g收发室.'},
+ {id:'a4p',n:'A4 parcel station',zh:'A4驿站',b:'A4',c:'parcel',w:'A4 dorm area (amap)',u:0.5,v:0.95,s:[{d:ALL,r:[['09:00','22:00']]}],ok:0,info:'Closed in summer 2026; ask at the D5 parcel room if it is shut.'},
+ {id:'d5fr',n:'Fruit shop (D5)',zh:'水果店',b:'D5',c:'shop',w:'D5-c104',u:0.72,v:0.7,s:[{d:ALL,r:[['10:00','22:30']]}],ok:8},
+ {id:'prt',n:'Print shop',zh:'文印店',b:'D5',c:'service',w:'D5-c109',u:0.92,v:0.7,s:[{d:ALL,r:[['10:00','22:00']]}],ok:8,info:'Self-service printers (24 h) also in A4c, A4d, D3d, D5d, D5f, D5g, F3a, F3d.'},
+ {id:'hb',n:'Red Castle bookstore & café',zh:'红堡书店',b:'D3',c:'shop',w:'D3e, over the bridge from D5',u:0.9,v:0.2,s:[{d:ALL,r:[['10:00','19:30']]}],ok:8},
+ {id:'ssc',n:'Student service centre (self-service area)',zh:'师生服务中心',b:'C3',c:'service',w:'C3b, floor 2',u:0.62,v:0.6,s:[{d:ALL,r:[['00:00','24:00']]}],ok:8,info:'Self-service area open 24 hours. ATMs: here and in D5e floor 1.'},
+ {id:'wc1',n:'Restrooms, Library',zh:'卫生间',b:'E3',c:'wc',w:'E3 library, inside',u:0.12,v:0.9,s:[{d:ALL,r:[['08:00','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'wc2',n:'Restrooms, Public Teaching Building',zh:'卫生间',b:'F3',c:'wc',w:'F3, inside',u:0.15,v:0.5,s:[{d:ALL,r:[['07:00','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'wc3',n:'Restrooms, Public Lab Building',zh:'卫生间',b:'D3',c:'wc',w:'D3, inside',u:0.12,v:0.5,s:[{d:ALL,r:[['07:00','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'wc4',n:'Restrooms, E5 activity centre',zh:'卫生间',b:'E5',c:'wc',w:'E5, inside',u:0.5,v:0.97,s:[{d:ALL,r:[['08:00','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'wc5',n:'Restrooms, D5 canteen',zh:'卫生间',b:'D5',c:'wc',w:'D5a–b canteen, inside',u:0.3,v:0.8,s:[{d:ALL,r:[['06:30','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'wc6',n:'Restrooms, B1 canteen',zh:'卫生间',b:'B1',c:'wc',w:'B1, inside',u:0.6,v:0.5,s:[{d:ALL,r:[['07:00','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'wc7',n:'Restrooms, Gymnasium',zh:'卫生间',b:'D6',c:'wc',w:'D6 gymnasium, inside',u:0.2,v:0.25,s:[{d:ALL,r:[['08:00','22:30']]}],ok:12,info:'Public building: restrooms are expected inside, exact floor not verified. Confirm or correct it in the Updates tab.'},
+ {id:'bt',n:'Bus terminus',zh:'华工国际校区公交总站',b:'A2',c:'bus',w:'A2, south-west corner',u:0.5,v:0.5,s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'City buses 番10, 番17, 番87, 番88, 番186. Campus line B to Xinzao metro (Line 4), ¥3. Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'b1',n:'Bus stop C1 / C2',zh:'校园巴士站',b:'C1',c:'bus',w:'road between C1 and C2',xy:[440,600],s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'b2',n:'Bus stop F1 / F3',zh:'校园巴士站',b:'F1',c:'bus',w:'road between F1 and F3 (approximate)',xy:[765,600],s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'b3',n:'Bus stop G5',zh:'校园巴士站',b:'G5',c:'bus',w:'G5 faculty apartments',xy:[815,266],s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'b4',n:'Bus stop F5 / F6',zh:'校园巴士站',b:'F5',c:'bus',w:'road between F5 and F6',xy:[765,193],s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'b5',n:'Bus stop D5 / D6',zh:'校园巴士站',b:'D5',c:'bus',w:'road between D5 and D6',xy:[522,193],s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'b6',n:'Bus stop A4',zh:'校园巴士站',b:'A4',c:'bus',w:'A4 student dorms',xy:[368,272],s:[{d:ALL,r:[['07:00','22:00']]}],ok:6,info:'Campus bus line A (inside campus): about every 60 min, 07:00–22:00, ¥1. Stops: terminus (A2), C1/C2, F1/F3, G5, F5/F6, D5/D6, A4 (campus notice 2023; check the GZIC Life mini-program for today’s times).'},
+ {id:'bsg',n:'City bus stop, South Gate',zh:'华工国际校区南门站',b:'E1',c:'bus',w:'outside Gate 1, Xingye Avenue',xy:[705,752],s:[{d:ALL,r:[['06:00','22:00']]}],ok:0,info:'City bus 番52 (also 番51B, 番71 per local guides).'},
+ {id:'bng',n:'City bus stops, North Gate',zh:'华工广州国际校区北门站',b:'D6',c:'bus',w:'outside Gate 4, Nanda Avenue',xy:[640,24],s:[{d:ALL,r:[['06:00','22:00']]}],ok:0,info:'City buses 番87 and 番72 (amap).'},
+ {id:'f1s',tel:['020-81181608'],web:'https://www2.scut.edu.cn/gzic/',n:'Campus service centre',zh:'校区服务中心',b:'F1',c:'service',w:'F1, campus offices',s:[{d:WD,r:[['08:50','12:00'],['14:00','17:00']]}],ok:8,info:'General campus office hours, Monday to Friday. Phone below: campus general affairs office.'}
+];
+const ZI={A5:'Campus clinic',D3:'Public Laboratory Building',D5:'Junde College dorms (峻德书院) and D5 canteen',A4:'Chongzhen College dorms (崇真书院)',D6:'Gymnasium and sports field',E3:'Library and archives',E5:'Centre for Mass Entrepreneurship and Innovation',F1:'Campus Admin Supporting Centre',F3:'Public Teaching Building',F5:'Student dorms and F5 canteen',F6:'Primary school and kindergarten',G5:'Faculty apartments',B1:'Building B1, canteen in B1e',B2:'Sports track',C3:'Building C3, café'};
+const ZIZ={A5:'校区综合门诊部',D3:'公共实验楼',D5:'峻德书院学生宿舍与D5餐厅',A4:'崇真书院学生宿舍',D6:'体育馆/运动场',E3:'图书馆/档案馆',E5:'双创中心（文化活动中心）',F1:'校区服务中心',F3:'公共教学楼',F5:'学生宿舍与F5餐厅',F6:'小学/幼儿园',G5:'人才公寓',B1:'B1楼，B1e有餐厅',B2:'运动场',C3:'C3楼，咖啡厅'};
+const zi=id=>ZI[id]?tr(ZI[id],ZIZ[id]||ZI[id]):'';
+const ZX={D5:['Covered walkways connect every D5 dorm building to the canteen, so you can get food without going outside.','D5各栋宿舍都有连廊通往餐厅，下雨也不用出门。'],E5:['The E5 blocks are linked by covered walkways on the 2nd floor.','E5各楼之间二层有架空连廊相连。']};
+const TYZ={food:'餐饮',study:'教学与学习',living:'宿舍与生活',sport:'运动',health:'医疗',services:'服务',other:'其他'};
+const TAGS={1:['ok','student directory, partly confirmed by campus notice 2025','学生黄页，部分经2025年校区通知核实'],2:['','only lunch hours known, to verify','仅知午餐时间，待核实'],3:['ok','closing time from team; opening time to verify','关门时间来自团队；开门时间待核实'],4:['ok','from team','来自团队'],5:['ok','hours from amap','营业时间来自高德地图'],6:['ok','campus bus notice 2023; times may have changed','2023年校园巴士通知，时间可能有变'],7:['','place from team; hours assumed to 22:30, to verify','地点来自团队；营业时间暂按22:30，待核实'],8:['ok','student directory gzic.online (2024)','学生黄页 gzic.online（2024）'],9:['ok','campus notice 2022','2022年校区通知'],10:['ok','campus news report 2023','2023年校区新闻'],11:['ok','campus notice July 2026','2026年7月校区通知'],12:['','location assumed, not verified','位置为推测，未核实'],0:['','example hours, to verify','示例时间，待核实']};
+const ctHtml=p=>{const t=(p.tel||[]).map(n=>`<a href="tel:${n.replace(/[^0-9+]/g,'')}">${n}</a>`).join(', ');const w=p.web&&/^https:\/\//.test(p.web)?`<a href="${p.web}" target="_blank" rel="noopener">${p.web.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'').slice(0,40)}</a>`:'';return t||w?`<div class="meta ct">${t?tr('Phone: ','电话：')+t:''}${t&&w?' · ':''}${w?tr('Website: ','网站：')+w:''}</div>`:''};
+const tagHtml=ok=>{const x=TAGS[ok]||TAGS[0];return`<span class="tag ${x[0]}">${tr(x[1],x[2])}</span>`};
+function floorOf(w){let m=w.match(/floors?\s*(\d(?:–\d)?)/i);if(m)return m[1];m=w.match(/[A-Ga-g]\d\s*-?\s*[a-j]?\s*(\d)\d{2}\b/)||w.match(/room\s*[A-Za-z]?(\d)\d{2}\b/i);return m?m[1]:null}
+const IC={food:'M-5-8v16M-7.5-8v4a2.5 2.5 0 0 0 5 0v-4M5-8c-3.5 2-3.5 8 0 9v7',shop:'M-7-3h14l-1.2 11h-11.6zM-3.5-3v-2a3.5 3.5 0 0 1 7 0v2',laundry:'M-7-8h14v16h-14zM-4.5 2a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M-5-5.5h2',study:'M-8-6c3-1.5 6-1.5 8 1c2-2.5 5-2.5 8-1v13c-3-1-6-1-8 1c-2-2-5-2-8-1zM0-5v13',sport:'M-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-8 0h16M0-8c-4 4-4 12 0 16M0-8c4 4 4 12 0 16',health:'M-2.5-8h5v5.5h5.5v5h-5.5v5.5h-5v-5.5h-5.5v-5h5.5z',service:'M0-6.5a.5.5 0 1 0 0 1M0-1v9',parcel:'M-8-4l8-4 8 4v9l-8 4-8-4zM-8-4l8 4 8-4M0 0v9',wc:'M-5-8.5a1.6 1.6 0 1 0 .01 0M5-8.5a1.6 1.6 0 1 0 .01 0M-7-5h4v6h-1v7h-2v-7h-1zM3-5h4l1.5 7h-2v6h-3v-6h-2z',bus:'M-6-8h12a2 2 0 0 1 2 2v11h-16v-11a2 2 0 0 1 2-2zM-8-2h16M-4.5 5v3M4.5 5v3'};
+const M_PER_UNIT=1.5,WALK=80,MIN_STAY=10;
+const xw=y=>60+(720-y)*0.33,xr=y=>xw(y)+160;
+const Z=[];
+const R=(id,x,y,w,h,k)=>Z.push({id,pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],k});
+const S=(id,y1,y2,L,Rt,k)=>{const l=y=>L==='w'?xw(y)+5:xr(y)+5,r=y=>Rt==='r'?xr(y)-5:Rt;Z.push({id,pts:[[l(y1),y1],[r(y1),y1],[r(y2),y2],[l(y2),y2]],k})};
+S('A1',640,712,'w','r');S('A2',560,632,'w','r');S('A3',410,552,'w','r');S('A4',212,332,'w','r');S('A5',150,204,'w','r');S('A6',100,142,'w','r');
+S('B1',610,712,'r',392);S('B2',410,590,'r',392,'track');
+const cols={C:[400,80],D:[490,100],E:[600,110],F:[720,90],G:[820,92]};
+const rows={1:[610,102],2:[525,65],3:[410,107],5:[200,132]};
+for(const c of 'CDEFG')for(const r of [1,2,3,5]){if(c==='C'&&r===5)continue;const[x,w]=cols[c],[y,h]=rows[r];const id=c+r;const k=(id==='E1'||id==='E2'||id==='D2'||id==='F2')?'open':'';id==='D5'?R(id,405,y,185,h):R(id,x,y,w,h,k)}
+R('D6',455,55,135,130,'half');R('F6',600,55,235,130);
+const SUB={A1:[[.05,.2,.45,.95],[.55,.1,.95,.95]],A2:[[.08,.12,.92,.88,'A2a–d']],A3:[[.08,.05,.92,.45],[.08,.55,.92,.95]],
+ A4:[[.08,.08,.45,.45,'A4c'],[.55,.08,.92,.45,'A4d'],[.08,.55,.45,.92,'A4a'],[.55,.55,.92,.92,'A4b']],A5:[[.05,.15,.4,.85,'A5a'],[.55,.1,.95,.9,'A5b']],A6:[[.3,.1,.7,.9]],
+ B1:[[.08,.1,.45,.65,'B1d–e'],[.08,.7,.4,.95,'B1a'],[.43,.72,.68,.95,'B1b'],[.72,.15,.95,.95,'B1c']],
+ C1:[[.08,.15,.45,.5,'C1c'],[.68,.08,.95,.62,'C1b'],[.08,.68,.95,.92,'C1a']],C2:[[.05,0,.28,.5],[.05,.55,.6,.92,'C2a'],[.66,.05,.95,.92,'C2b']],C3:[[.05,.3,.45,.48,'C3c'],[.05,.48,.25,1,'C3a'],[.5,.05,.95,.75,'C3b']],
+ D1:[[.08,.1,.55,.5,'D1c'],[.7,.05,.95,.64,'D1b'],[.08,.7,.95,.92,'D1a']],D2:[[.1,.25,.35,.65],[.65,.5,.85,.9]],
+ D3:[[.05,.05,.95,.3,'D3c · D3d'],[.05,.3,.28,.7],[.72,.3,.95,.7],[.05,.7,.95,.95,'D3a · D3b']],
+ D5:[[.22,.12,.54,.24,'D5f'],[.22,.24,.32,.48],[.22,.48,.6,.61,'D5d'],[.65,.04,.95,.16,'D5g'],[.83,.16,.95,.34],[.65,.34,.95,.45,'D5e'],[.62,.63,.95,.75,'D5c'],[.22,.75,.62,1,'D5b'],[.01,.84,.2,1,'D5a']],
+ E3:[[.18,.06,.84,.86]],E5:[[.18,.15,.84,.87]],F1:[[.1,.1,.9,.85,'F1a–c']],F2:[[.08,.2,.4,.6]],
+ F3:[[.05,.05,.95,.3,'F3c · F3d'],[.05,.3,.28,.7],[.72,.3,.95,.7],[.05,.7,.95,.95,'F3a · F3b']],
+ F5:[[.1,.08,.47,.18,'F5e'],[.56,.22,.94,.33,'F5d'],[.1,.45,.44,.55,'F5c'],[.52,.55,.91,.83,'F5b'],[.09,.67,.41,.76],[.09,.76,.2,.88],[.09,.88,.41,.97,'F5a']],
+ F6:[[.05,.08,.6,.45],[.05,.52,.45,.95],[.55,.55,.7,.95],[.78,.5,.95,.95]],
+ G1:[[.05,.75,.8,.92,'G1a'],[.55,.08,.8,.75,'G1b']],G2:[[.15,.1,.55,.25],[.15,.25,.35,.9]],G3:[[.1,.05,.45,.35],[.55,.15,.85,.85]],
+ G5:[[.16,.07,.34,.15,'G5i'],[.47,.07,.66,.15,'G5j'],[.71,.21,.87,.28,'G5h'],[.13,.38,.32,.44,'G5g'],[.58,.46,.76,.51,'G5f'],[.34,.56,.53,.62,'G5e'],[.08,.71,.26,.76,'G5c'],[.53,.69,.74,.75,'G5d'],[.05,.9,.24,.96,'G5a'],[.5,.88,.71,.94,'G5b']]};
+const ZB={};for(const z of Z)ZB[z.id]=z;
+const TY={food:['Food','#e0762b'],study:['Teaching & study','#3159c4'],living:['Dorms & living','#7b52b9'],sport:['Sport','#2f8a57'],health:['Health','#d23f4a'],services:['Services','#14858f'],other:['Other','#5b5966']};
+const ZT={A4:'living',A6:'living',D5:'living',F5:'living',G5:'living',D6:'sport',B2:'sport',A5:'health',F1:'services',E5:'services',F6:'other',B1:'study'};
+const SUBT={'D5a':'food','D5b':'food','B1d–e':'food'};
+const ztype=id=>ZT[id]||'study';
+function uvP(z,u,v){const[a,b,c,d]=z.pts,U=.04+u*.92,V=.04+v*.92,t=[a[0]+(b[0]-a[0])*U,a[1]+(b[1]-a[1])*U],o=[d[0]+(c[0]-d[0])*U,d[1]+(c[1]-d[1])*U];return[t[0]+(o[0]-t[0])*V,t[1]+(o[1]-t[1])*V]}
+const svg=document.getElementById('map');
+const pp=a=>a.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+const ctr=z=>{const a=z.pts;return[(a[0][0]+a[1][0]+a[2][0]+a[3][0])/4,(a[0][1]+a[1][1]+a[2][1]+a[3][1])/4]};
+function inset(a,d){const c=ctr({pts:a});return a.map(([x,y])=>{const dx=x-c[0],dy=y-c[1],L=Math.hypot(dx,dy);return[x-dx/L*d*1.3,y-dy/L*d]})}
+let html=`<defs><filter id="sh" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="2.5" dy="3.5" stdDeviation="1.4" flood-color="#000" flood-opacity=".3"/></filter><clipPath id="plz"><rect x="600" y="525" width="110" height="65"/><rect x="600" y="610" width="110" height="102"/></clipPath></defs><path d="M${xw(722)-4} 722H922V192H845V45H470Q360 48 ${xw(100)-2} 100Z" fill="#3a3940"/>`;
+for(const z of Z){const[cx,cy]=ctr(z);let inner='';
+ if(z.k==='track')inner=`<rect class="trk bl t-sport" x="${cx-34}" y="${cy-62}" width="68" height="124" rx="34" stroke-width="7"/><rect x="${cx-19}" y="${cy-40}" width="38" height="80" fill="#7cc47f"/><line x1="${cx-19}" y1="${cy}" x2="${cx+19}" y2="${cy}" stroke="#fff" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+ else if(z.k==='half')inner=`<rect class="bl t-sport" x="467" y="70" width="52" height="100" rx="3"/><rect class="trk bl t-sport" x="530" y="68" width="48" height="104" rx="24" stroke-width="6"/><rect x="540" y="86" width="28" height="68" fill="#7cc47f"/><line x1="540" y1="120" x2="568" y2="120" stroke="#fff" stroke-width="1.5"/>`;
+ else if(SUB[z.id])inner=SUB[z.id].map(([u1,v1,u2,v2,l])=>{const q=[uvP(z,u1,v1),uvP(z,u2,v1),uvP(z,u2,v2),uvP(z,u1,v2)],m=uvP(z,(u1+u2)/2,(v1+v2)/2);return`<polygon class="bl t-${(l&&SUBT[l])||ztype(z.id)}" points="${pp(q)}"/>`+(l?`<text class="sl" x="${m[0].toFixed(1)}" y="${m[1].toFixed(1)}">${l}</text>`:'')}).join('');
+ else if(z.k!=='open')inner=`<polygon class="bl t-${ztype(z.id)}" points="${pp(inset(z.pts,14))}"/>`;
+ const lc=z.k==='open'||z.k==='track'?' dk':SUB[z.id]?' hal':'';const nm=ZI[z.id]?`<title>${z.id} · ${ZI[z.id]}</title>`:`<title>${z.id} · ${TY[ztype(z.id)][0]}</title>`;
+ html+=`<g class="zone" data-z="${z.id}">${nm}<polygon class="pl" points="${pp(z.pts)}"/>${inner}<text class="lb${lc}" x="${z.k==='half'?493:cx}" y="${cy}">${z.id}</text></g>`}
+html+=`<polygon points="${xw(338).toFixed(1)},338 912,338 912,402 ${xw(402).toFixed(1)},402" fill="#d6e8d2"/>`;
+{let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;let tr='';for(let i=0;i<90;i++){const top=i%2===0,y=top?342+rnd()*8:393+rnd()*7,x=xw(y)+14+rnd()*(900-xw(y)-14),r=3+rnd()*3.5;tr+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${rnd()>.5?'#6fa86a':'#88bd80'}"/>`}html+=tr}
+html+=`<path d="M${xw(372)} 372C230 350 300 392 380 368S520 350 600 366S740 384 800 364S880 352 916 368L916 380C880 366 820 398 760 384S620 376 560 382S420 398 360 386S240 392 ${xw(386)+2} 386Z" fill="#1d8be0"/>`;
+html+=[[300,366],[470,372],[650,371],[820,369]].map(([x,y])=>`<path d="M${x} ${y}q10 -5 20 0t20 0t20 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+html+=`<ellipse cx="${xw(370)+62}" cy="371" rx="44" ry="22" fill="#1d8be0"/><ellipse cx="${xw(370)+58}" cy="372" rx="14" ry="7" fill="#88bd80"/>`;
+const BR=[335,395,485,595,655,715,815];
+html+=BR.map((x,i)=>`<g><title>Landscape bridge ${i+1}</title><rect x="${x-4}" y="344" width="8" height="54" rx="2" fill="#efeef5" stroke="#9a99a6" stroke-width="1"/></g>`).join('');
+html+=`<text x="540" y="401" text-anchor="middle" font-size="9" font-style="italic" fill="#3d6b3a" style="font-family:sans-serif;pointer-events:none">Dragon-boat course · 龙舟赛道</text>`;
+{const cx=655,cy=519;let f='';for(const r of [34,62,90,118,146,174])f+=`<path d="M${(cx-r*.82).toFixed(1)} ${(cy+r*.57).toFixed(1)}A${r} ${r} 0 0 0 ${(cx+r*.82).toFixed(1)} ${(cy+r*.57).toFixed(1)}" fill="none" stroke="#d3d2df" stroke-width="1.5"/>`;for(let a=40;a<=140;a+=20){const t=a*Math.PI/180;f+=`<line x1="${cx}" y1="${cy}" x2="${(cx+Math.cos(t)*190).toFixed(1)}" y2="${(cy+Math.sin(t)*190).toFixed(1)}" stroke="#d3d2df" stroke-width="1.5"/>`}html+=`<g clip-path="url(#plz)" pointer-events="none">${f}</g>`}
+const G=[[1,655,738,'South'],[4,595,28,'North'],[3,xw(150)-18,150,'Northwest'],[2,xw(560)-18,560,'Southwest'],[5,936,198,'Northeast'],[6,936,595,'Southeast']];
+html+='<rect id="night" x="-500" y="-500" width="2000" height="1800" fill="#0b1640" opacity="0"/>';
+for(const[n,x,y,t] of G)html+=`<g class="gate" data-g="gate${n}"><title>${t} Gate: click for hours</title><circle cx="${x}" cy="${y}" r="19" fill="transparent"/><circle id="gc${n}" cx="${x}" cy="${y}" r="14" fill="#1f7a4a" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y+5}" fill="#fff" font-size="15" font-weight="700" text-anchor="middle" style="font-family:sans-serif;pointer-events:none">${n}</text></g>`;
+html+=`<text class="st" x="760" y="762">Xingye Avenue · 兴业大道</text><text class="st" x="720" y="30">Nanda Avenue · 南大干线</text>`;
+html+=`<text class="st" transform="translate(${xw(420)-34} 420) rotate(-71.7)">Nancun East Line · 南村东线</text><text class="st" transform="translate(962 450) rotate(90)">Xingjiao Road · 兴教路</text>`;
+html+='<g id="route"></g><g id="pins"></g><g id="here"></g>';
+svg.innerHTML=html;
+const ZC={};for(const z of Z)ZC[z.id]=ctr(z);
+const GATES={};for(const[n,x,y,t] of G){GATES['gate'+n]=`Gate ${n} · ${t} Gate`;ZC['gate'+n]=[x,y]}
+const byB={};P.forEach(p=>{(byB[p.b]=byB[p.b]||[]).push(p)});
+P.forEach(p=>{if(p.xy){[p.x,p.y]=p.xy;return}if(p.c==='gate'){[p.x,p.y]=ZC[p.b];return}if(p.u!=null){[p.x,p.y]=uvP(ZB[p.b],p.u,p.v);return}const arr=byB[p.b].filter(q=>q.u==null&&q.c!=='gate'&&!q.xy),i=arr.indexOf(p),n=arr.length,[cx,cy]=ZC[p.b];const a=n>1?(i/n)*Math.PI*2-Math.PI/2:0,rr=n>1?34:0;p.x=cx+Math.cos(a)*rr+(n>1?0:28);p.y=cy+Math.sin(a)*rr-(n>1?0:22)});
+const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const dur=x=>x>=60?tr(`${Math.floor(x/60)} h`+(x%60?` ${x%60} min`:''),`${Math.floor(x/60)} 小时`+(x%60?` ${x%60} 分钟`:'')):tr(`${x} min`,`${x} 分钟`);
+const rng=(p,d)=>{const e=p.s.find(x=>x.d.includes(d));return e?e.r.map(r=>({a:toM(r[0]),b:toM(r[1]),l:r[2]||''})):[]};
+const is24=p=>ALL.every(d=>{const r=rng(p,d);return r.length===1&&r[0].a===0&&r[0].b===1440});
+function stat(p,d,m){
+ if(is24(p))return{k:'open',t:tr('Open 24 hours','24小时营业'),ord:2000,left:Infinity};
+ for(const r of rng(p,d))if(m>=r.a&&m<r.b){const left=r.b-m;
+  return left<=30?{k:'soon',t:tr(`Closes in ${left} min, at ${hm(r.b)}`,`${left} 分钟后关门（${hm(r.b)}）`),ord:left,left}:{k:'open',t:tr(`Open until ${hm(r.b)}${r.l?' · '+r.l:''} (${dur(left)} left)`,`营业至 ${hm(r.b)}${r.l?' · '+meal(r.l):''}（还剩 ${dur(left)}）`),ord:left,left}}
+ for(let k=0;k<8;k++){const dd=(d+k)%7,rr=rng(p,dd).filter(r=>k>0||r.a>m);if(rr.length){const when=k===0?'':k===1?tr('tomorrow ','明天 '):dayS(dd)+' ';const wait=k*1440+rr[0].a-m;
+  return{k:'shut',t:tr(`Closed · opens ${when}at ${hm(rr[0].a)}${rr[0].l?' ('+rr[0].l+')':''}`,`已关门 · ${when}${hm(rr[0].a)} 开门${rr[0].l?'（'+meal(rr[0].l)+'）':''}`),nx:tr(`opens ${when}at ${hm(rr[0].a)}`,`${when}${hm(rr[0].a)} 开门`),ord:9000+wait,wait,next:{d:dd,a:rr[0].a,k}}}}
+ return{k:'shut',t:tr('Closed','已关门'),nx:'',ord:99999,wait:Infinity}}
+const RY=370;
+function pathPts(a,b){if((a[1]<RY)===(b[1]<RY))return{pts:[a,[b[0],a[1]],b],br:0};
+ let bi=0;BR.forEach((x,i)=>{if(Math.abs(a[0]-x)+Math.abs(x-b[0])<Math.abs(a[0]-BR[bi])+Math.abs(BR[bi]-b[0]))bi=i});
+ const bx=BR[bi];return{pts:[a,[bx,a[1]],[bx,b[1]],b],br:bi+1}}
+function walk(from,p){const pa=pathPts(ZC[from],[p.x,p.y]);let L=0;for(let i=1;i<pa.pts.length;i++)L+=Math.abs(pa.pts[i][0]-pa.pts[i-1][0])+Math.abs(pa.pts[i][1]-pa.pts[i-1][1]);const dist=L*M_PER_UNIT;return{m:Math.round(dist),min:Math.max(1,Math.ceil(dist/WALK)),br:pa.br}}
+function addMin(d,m,x){m+=x;while(m>=1440){m-=1440;d=(d+1)%7}return{d,m}}
+function recommend(from,cat,d,m){
+ const ps=P.filter(p=>p.c===cat);if(!ps.length)return{none:true,cands:[],late:[],nextP:null};
+ const rows=ps.map(p=>{const w=walk(from,p),arr=addMin(d,m,w.min),sa=stat(p,arr.d,arr.m),sn=stat(p,d,m);return{p,w,sa,sn,ok:sa.k!=='shut'&&sa.left>=MIN_STAY}});
+ const cands=rows.filter(r=>r.ok).sort((a,b)=>a.w.min-b.w.min||b.sa.left-a.sa.left);
+ const late=rows.filter(r=>!r.ok&&r.sn.k!=='shut');
+ const nextP=rows.filter(r=>!r.ok&&r.sn.k==='shut').sort((a,b)=>(a.sn.wait??0)-(b.sn.wait??0))[0]||null;
+ return{none:!cands.length,cands,late,nextP}}
+const st={cat:'all',q:'',only:false,sel:null,zone:null,sim:null,from:'D3',need:'food'};
+function now(){const s=new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai',hour12:false,weekday:'short',hour:'2-digit',minute:'2-digit'});const[w,t]=s.split(' ');const d=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(w.replace(',',''));const[h,mi]=t.split(':').map(Number);return{d,m:(h%24)*60+mi}}
+const T=()=>st.sim||now();
+const chips=document.getElementById('chips');
+let FAV=new Set();try{FAV=new Set(JSON.parse(localStorage.getItem('gzic-fav')||'[]'))}catch(e){}
+const saveFav=()=>{try{localStorage.setItem('gzic-fav',JSON.stringify([...FAV]))}catch(e){}};
+function buildChips(){chips.innerHTML=[['all',tr('All','全部')],['fav',tr('★ Favourites','★ 收藏')],...Object.keys(CAT).map(k=>[k,catN(k)])].map(([k,v])=>`<button class="chip" data-c="${k}" aria-pressed="${k===st.cat}">${v}</button>`).join('')}
+buildChips();
+const sd=document.getElementById('sd'),stt=document.getElementById('st'),snow=document.getElementById('snow');
+const buildDays=()=>{sd.innerHTML=[1,2,3,4,5,6,0].map(d=>`<option value="${d}">${dayN(d)}</option>`).join('')};buildDays();
+const fromSel=document.getElementById('from'),needSel=document.getElementById('need');
+function buildSelects(){fromSel.innerHTML=`<optgroup label="${tr('Buildings','建筑')}">`+Z.map(z=>z.id).sort().map(id=>`<option value="${id}">${id}${zi(id)?' · '+zi(id):''}</option>`).join('')+`</optgroup><optgroup label="${tr('Campus gates','校门')}">`+P.filter(p=>p.c==='gate').sort((a,b)=>a.b.localeCompare(b.b)).map(p=>`<option value="${p.b}">${esc(nm(p))}</option>`).join('')+'</optgroup>';fromSel.value=st.from;
+ needSel.innerHTML=Object.keys(CAT).filter(k=>k!=='gate').map(k=>`<option value="${k}">${catN(k)}</option>`).join('');needSel.value=st.need}
+buildSelects();
+function vis(){const q=st.q.trim().toLowerCase(),{d,m}=T();return P.filter(p=>(st.cat==='all'||(st.cat==='fav'?FAV.has(p.id):p.c===st.cat))&&(!q||(p.n+' '+p.zh+' '+p.b+' '+p.w+' '+CAT[p.c]).toLowerCase().includes(q))&&(!st.only||stat(p,d,m).k!=='shut')&&(!(st.zone&&st.zf)||p.b===st.zone))}
+function renderFinder(d,m){
+ const r=recommend(st.from,st.need,d,m),box=document.getElementById('result');let h='',route=null;const cn=catN(st.need);
+ if(!r.none){const b=r.cands[0],arr=addMin(d,m,b.w.min);
+  const stay=b.p.c==='bus'?tr(`buses stop here until ${hm(addMin(arr.d,arr.m,b.sa.left).m)}, about every 60 min`,`公交在此停靠至 ${hm(addMin(arr.d,arr.m,b.sa.left).m)}，约每 60 分钟一班`):b.sa.left===Infinity?tr('it stays open all night','整夜营业'):tr(`it stays open for ${dur(b.sa.left)} after that`,`之后还营业 ${dur(b.sa.left)}`);
+  h=`<div class="res"><b class="big">${esc(nm(b.p))}</b><p>${tr(`${b.w.min} min walk (about ${b.w.m} m). You arrive at ${hm(arr.m)}; ${stay}.`,`步行 ${b.w.min} 分钟（约 ${b.w.m} 米），${hm(arr.m)} 到达；${stay}。`)}</p>`+
+   (b.w.br?`<p class="why">${tr(`The route crosses the river by bridge ${b.w.br}.`,`路线经 ${b.w.br} 号桥过河。`)}</p>`:'')+
+   (b.p.ok===12?`<p class="why"><b>${tr('Location assumed (public building), not verified.','位置为推测（公共建筑），未核实。')}</b> ${tr('Confirm it in the Updates tab.','可在“动态”页确认。')}</p>`:'')+
+   `<p class="why">${st.need==='bus'?tr('Closest bus stop with service when you get there.','到达时仍有班次的最近公交站。'):st.need==='wc'?tr('Closest public building with restrooms that is open when you get there.','到达时开放、有卫生间的最近公共建筑。'):tr(`Closest ${cn.toLowerCase()} place that is open when you get there and stays open at least ${MIN_STAY} min.`,`到达时营业、且至少再营业 ${MIN_STAY} 分钟的最近${cn}地点。`)}</p>`;
+  const alt=r.cands.slice(1,3).map(c=>`<li>${esc(nm(c.p))}: ${tr(`${c.w.min} min walk`,`步行 ${c.w.min} 分钟`)}${c.p.c==='bus'?'':', '+(c.sa.left===Infinity?tr('open 24 h','24小时营业'):tr('open '+dur(c.sa.left)+' after arrival','到达后还营业 '+dur(c.sa.left)))}</li>`);
+  const late=r.late.map(c=>`<li>${tr(`${esc(c.p.n)} is open now but closes before you can get there and eat (${c.w.min} min walk)`,`${esc(c.p.zh)} 现在营业，但你到达前就会关门（步行 ${c.w.min} 分钟）`)}</li>`);
+  if(alt.length||late.length)h+=`<ul>${alt.join('')}${late.join('')}</ul>`;h+=`<button class="lnk" id="showRec">${tr('Show on map','在地图上显示')}</button></div>`;
+  route=b.p}
+ else if(!r.nextP&&!r.late.length)h=`<div class="res none"><b class="big">${tr(`No ${cn.toLowerCase()} places listed yet`,`还没有标注${cn}地点`)}</b></div>`;
+ else{const n=r.nextP;h=`<div class="res none"><b class="big">${tr(`Nothing in “${cn}” is open when you would arrive`,`你到达时没有营业的“${cn}”地点`)}</b>`+
+   (n?`<p>${tr(`Earliest option: <b>${esc(n.p.n)}</b>, ${n.sn.nx} (${n.w.min} min walk from ${st.from}).`,`最早可去：<b>${esc(n.p.zh)}</b>，${n.sn.nx}（从 ${st.from} 步行 ${n.w.min} 分钟）。`)}</p>`:'')+
+   (r.late.length?`<ul>${r.late.map(c=>`<li>${tr(`${esc(c.p.n)} is open now but closes in ${c.sn.left} min, too soon for a ${c.w.min} min walk`,`${esc(c.p.zh)} 现在营业，但 ${c.sn.left} 分钟后关门，步行 ${c.w.min} 分钟来不及`)}</li>`).join('')}</ul>`:'')+`</div>`;route=n?n.p:null}
+ const gp=P.find(p=>p.c==='gate'&&p.b===st.from);if(gp){const gs=stat(gp,d,m);
+  if(gs.k==='shut')h=`<div class="res none" style="margin-bottom:10px"><b>${tr(`${gp.n} is closed now`,`${gp.zh}现已关闭`)}</b><p>${tr('Side gates close at 21:30. Enter through Gate 1 (south) or Gate 4 (north), open 24 hours.','侧门 21:30 关闭。请走 24 小时开放的 1 号门（南）或 4 号门（北）。')}</p></div>`+h;
+  else if(gs.k==='soon')h=`<div class="res none" style="margin-bottom:10px"><b>${esc(nm(gp))}: ${gs.t}</b><p>${tr('If you leave later, use Gate 1 or Gate 4.','如果晚些离开，请走 1 号门或 4 号门。')}</p></div>`+h}
+ box.innerHTML=h;
+ const[hx,hy0]=ZC[st.from],hy=st.from.startsWith('gate')?hy0-26:hy0;
+ document.getElementById('here').innerHTML=`<circle class="here-ring" cx="${hx}" cy="${hy+26}" r="10"/><circle cx="${hx}" cy="${hy+26}" r="10" fill="#c8102e" stroke="#fff" stroke-width="3"/>`;
+ let rd='';if(route){const pa=pathPts([hx,hy+26],[route.x,route.y]);rd='M'+pa.pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}
+ document.getElementById('route').innerHTML=rd?`<path class="route" d="${rd}"/>`:'';
+ const sb=document.getElementById('showRec');if(sb)sb.onclick=()=>{st.sel=r.cands[0].p.id;st.zone=null;focusOn(r.cands[0].p);render()};
+}
+function render(){
+ const{d,m}=T();
+ document.getElementById('clk').textContent=hm(m);
+ document.getElementById('clkd').textContent=(st.sim?tr('Checking ','查看 '):tr('Now, ','现在，'))+dayN(d);
+ const tint=(m<330||m>=1170)?.32:(m<420)?.32*(420-m)/90:(m>=1050)?.32*(m-1050)/120:0;document.getElementById('night').setAttribute('opacity',tint.toFixed(2));
+ document.body.classList.toggle('sim-on',!!st.sim);snow.hidden=!st.sim;
+ sd.value=d;stt.value=hm(m);slider.value=m;
+ const hh=st.sel?'p-'+st.sel:st.zone?'z-'+st.zone.toLowerCase():'';if(hh&&location.hash.slice(1)!==hh){hashLock=true;try{location.hash=hh}catch(e){}setTimeout(()=>{hashLock=false},0)}
+ renderFinder(d,m);
+ const v=vis().map(p=>({p,s:stat(p,d,m)})).sort((a,b)=>({open:0,soon:0,shut:1}[a.s.k]-{open:0,soon:0,shut:1}[b.s.k])||a.s.ord-b.s.ord);
+ document.getElementById('list').innerHTML=v.length?v.map(({p,s})=>{const today=rng(p,d);
+  const hrs=today.length?today.map(r=>`<span class="${m>=r.a&&m<r.b?'now':''}">${r.l?meal(r.l)+' ':''}${hm(r.a)}–${r.b===1440?'24:00':hm(r.b)}</span>`).join(''):`<span>${tr('closed all day','今日不营业')}</span>`;
+  const fl=floorOf(p.w);let where=p.c==='gate'||p.w.startsWith(p.b)?p.w:p.w===p.b?tr('Building ','楼 ')+p.b:p.b+' · '+p.w;if(fl&&!/floor/i.test(p.w))where+=' · '+tr('Floor '+fl,fl+' 层');
+  return`<div class="card${st.sel===p.id?' on':''}" data-p="${p.id}" tabindex="0" role="button"><button class="fav" data-f="${p.id}" aria-pressed="${FAV.has(p.id)}" aria-label="${tr('Save to favourites','收藏')}: ${esc(nm(p))}">${FAV.has(p.id)?'★':'☆'}</button><i class="dot ${s.k}"></i><h3>${esc(nm(p))}<small>${esc(nm2(p))}</small></h3><div class="meta">${esc(where)}</div><div class="stat ${s.k}">${s.t}</div><div class="hrs">${hrs}</div>${flagHtml(p.id)}${p.info?`<div class="meta">${esc(p.info)}</div>`:''}${ctHtml(p)}<div class="meta">${tagHtml(p.ok)}</div><button class="lnk addu" data-u="${p.id}">${tr('Add update or photo','添加动态或照片')}</button></div>`}).join(''):`<p class="empty">${st.cat==='fav'?tr('No favourites yet. Tap ☆ on a place to save it.','还没有收藏。点地点上的 ☆ 即可收藏。'):tr('No places match. Try another filter or time.','没有符合的地点，换个筛选或时间试试。')}</p>`;
+ const BADGE={open:'<g transform="translate(13 -13)"><circle r="7.5" fill="#fff"/><path d="M-3.8 0l2.6 2.6 4.8-4.8" fill="none" stroke="#179452" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>',soon:'<g transform="translate(13 -13)"><circle r="7.5" fill="#fff"/><circle r="4.6" fill="none" stroke="#e08a00" stroke-width="1.8"/><path d="M0-2.8v2.8h2.2" fill="none" stroke="#e08a00" stroke-width="1.8" stroke-linecap="round"/></g>',shut:'<g transform="translate(13 -13)"><circle r="7.5" fill="#fff"/><path d="M-3-3l6 6M3-3l-6 6" stroke="#6d7079" stroke-width="2.4" stroke-linecap="round"/></g>'};
+ const ids=new Set(v.map(x=>x.p.id)),col={open:'#179452',soon:'#e08a00',shut:'#6d7079'};
+ P.filter(p=>p.c==='gate').forEach(p=>{const c=svg.querySelector('#gc'+p.b.slice(4));if(c)c.setAttribute('fill',{open:'#1f7a4a',soon:'#e08a00',shut:'#6d7079'}[stat(p,d,m).k])});
+ document.getElementById('pins').innerHTML=P.filter(p=>ids.has(p.id)&&p.c!=='gate').map(p=>{const k=stat(p,d,m).k;return`<g class="pin${p.c==='wc'?' wc':''}${st.sel===p.id?' on':''}" data-p="${p.id}" data-k="${k}" data-x="${p.x.toFixed(1)}" data-y="${p.y.toFixed(1)}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})"><title>${esc(nm(p))}</title><circle r="17" fill="${col[k]}" stroke="#fff" stroke-width="3"/><path transform="scale(.9)" d="${IC[p.c]}" fill="${p.c==='health'?'#fff':'none'}" stroke="#fff" stroke-width="${p.c==='health'?0:2.2}" stroke-linecap="round" stroke-linejoin="round"/>${BADGE[k]}</g>`}).join('');
+ svg.classList.toggle('showwc',st.cat==='wc'||st.need==='wc');
+ setVB();
+ const selB=st.sel&&P.find(p=>p.id===st.sel)?.b;
+ svg.querySelectorAll('.zone').forEach(g=>g.classList.toggle('on',g.dataset.z===st.zone||g.dataset.z===selB));
+ const pop=document.getElementById('pop'),zid=st.zone||selB;
+ if(zid&&zid.startsWith('gate')){const gp=P.find(p=>p.b===zid&&p.c==='gate'),gs=stat(gp,d,m),side=gp.s[0].r[0][0]!=='00:00';pop.hidden=false;
+  pop.innerHTML=`<button class="x" id="px" aria-label="${tr('Close','关闭')}">×</button><h3>${esc(nm(gp))}<small>${esc(nm2(gp))}</small></h3><span class="badge" style="background:${side?'#6d7079':'#1f7a4a'}">${side?tr('Side gate','侧门'):tr('Main gate','正门')}</span><div class="big2 stat ${gs.k}">${gs.t}</div><p>${tr('Hours: ','开放时间：')}${side?gp.s[0].r[0][0]+'–'+gp.s[0].r[0][1]+tr(' every day',' 每天'):tr('open 24 hours','24 小时开放')}. ${esc(gp.w)}.</p><p>${side?tr('After 21:30 use Gate 1 (south) or Gate 4 (north), open 24 hours.','21:30 后请走 24 小时开放的 1 号门（南）或 4 号门（北）。'):tr('Main gates stay open all night.','正门整夜开放。')}</p><div class="acts"><button class="lnk" id="pfrom">${tr('Start from here','从这里出发')}</button><button class="lnk" id="pcopy">${tr('Copy link','复制链接')}</button></div>`;
+  document.getElementById('px').onclick=()=>{st.zone=null;st.sel=null;render()};
+  document.getElementById('pcopy').onclick=copyLink;
+  document.getElementById('pfrom').onclick=()=>{st.from=zid;fromSel.value=zid;showTab('find');render()}}
+ else if(zid){const ty=ztype(zid),tc=TY[ty][1],pl=(byB[zid]||[]);pop.hidden=false;
+  pop.innerHTML=`<button class="x" id="px" aria-label="${tr('Close','关闭')}">×</button><h3>${zid}${zi(zid)?' · '+zi(zid):''}</h3><span class="badge" style="background:${tc}">${tr(TY[ty][0],TYZ[ty])}</span>${ZX[zid]?`<p>${tr(ZX[zid][0],ZX[zid][1])}</p>`:''}`+
+  (pl.length?`<ul>${pl.map(p=>{const x=stat(p,d,m);return`<li data-p="${p.id}"><i class="dot ${x.k}"></i><b>${esc(nm(p))}${st.sel===p.id?' ◂':''}</b><small class="stat ${x.k}">${x.t}</small>${flagHtml(p.id)}${st.sel===p.id?ctHtml(p).replace('meta ct','ct'):''}</li>`}).join('')}</ul>`:`<p style="margin:8px 0 0">${tr('No places with opening hours marked here yet.','这里还没有标注营业时间的地点。')}</p>`)+
+  `<div class="acts"><button class="lnk" id="pfrom">${tr('Start from here','从这里出发')}</button><button class="lnk" id="pcopy">${tr('Copy link','复制链接')}</button>${st.zone?`<button class="lnk" id="pfilter">${tr('List only this building','只列出此楼')}</button>`:''}</div>`;
+  document.getElementById('px').onclick=()=>{st.zone=null;st.sel=null;st.zf=false;render()};
+  document.getElementById('pfrom').onclick=()=>{st.from=zid;fromSel.value=zid;showTab('find');render()};
+  document.getElementById('pcopy').onclick=copyLink;const pf=document.getElementById('pfilter');if(pf)pf.onclick=()=>{st.zf=true;showTab('places');render()};
+  pop.querySelectorAll('li').forEach(li=>li.onclick=()=>{st.sel=li.dataset.p;st.zone=null;render()})}
+ else pop.hidden=true;
+ const oc=P.filter(p=>stat(p,d,m).k!=='shut').length;
+ document.getElementById('openn').innerHTML=tr(`<b>${oc}</b> of ${P.length} places open ${st.sim?'at this time':'right now'}`,`${P.length} 个地点中 <b>${oc}</b> 个${st.sim?'在此时间':'现在'}营业`);
+ document.getElementById('tab-places').textContent=tr(`All places (${oc} open)`,`全部地点（${oc} 家营业）`);
+}
+const CB={x:40,y:8,w:930,h:762};let FITW=1000;const AR=()=>{const r=svg.clientHeight/Math.max(1,svg.clientWidth);return isFinite(r)&&r>0?r:.77};
+function fitVB(){const r=AR();let w=CB.w,h=w*r;if(h<CB.h){h=CB.h;w=h/r}FITW=w;return{x:CB.x+CB.w/2-w/2,y:CB.y+CB.h/2-h/2,w,h}}
+let vb={x:0,y:0,w:1000,h:770};
+const setVB=()=>{vb.w=Math.min(FITW,Math.max(110,vb.w));vb.h=vb.w*AR();vb.x=Math.min(1000-vb.w*0.3,Math.max(-vb.w*0.7,vb.x));vb.y=Math.min(770-vb.h*0.3,Math.max(-vb.h*0.7,vb.y));svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.classList.toggle('zoomed',vb.w<FITW*.62);const k=Math.max(.2,Math.min(.68,.8*vb.w/1000)).toFixed(3);svg.style.setProperty('--lb',(20*Math.max(.3,Math.min(1,vb.w/1000))).toFixed(2)+'px');svg.style.setProperty('--sl',(10*Math.max(.25,Math.min(1,vb.w/620))).toFixed(2)+'px');const rt=svg.querySelector('.route');if(rt)rt.style.strokeWidth=(5*k)+'px';svg.querySelectorAll('.pin').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`));svg.querySelectorAll('#here circle').forEach(hc=>hc.setAttribute('r',(10*k).toFixed(1)))};
+function zoom(f,cx,cy){if(cx==null){cx=vb.x+vb.w/2;cy=vb.y+vb.h/2}const nw=Math.min(FITW,Math.max(110,vb.w*f)),r=nw/vb.w;vb.x=cx-(cx-vb.x)*r;vb.y=cy-(cy-vb.y)*r;vb.w=nw;setVB()}
+function focusOn(p){const w=Math.min(vb.w,520);vb.w=w;vb.h=w*0.77;vb.x=p.x-w/2;vb.y=p.y-vb.h/2;setVB()}
+const sp=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=sp(e);zoom(e.deltaY>0?1.15:1/1.15,p.x,p.y)},{passive:false});
+let drag=null,pinch=null;const ptr=new Map();
+const pd=()=>{const[a,b]=[...ptr.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y),c:{clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2}}};
+svg.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){pinch=pd().d;drag=null;return}drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y,t:e.target,mv:false,k:svg.getScreenCTM().a};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&ptr.size===2){const q=pd(),c=sp(q.c);zoom(pinch/q.d,c.x,c.y);pinch=q.d;return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5){drag.mv=true;svg.classList.add('drag')}if(drag.mv){vb.x=drag.vx-dx/drag.k;vb.y=drag.vy-dy/drag.k;setVB()}});
+const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null};svg.addEventListener('pointercancel',e=>{up(e);drag=null});
+svg.addEventListener('pointerup',e=>{up(e);if(!drag)return;svg.classList.remove('drag');if(!drag.mv){const pin=drag.t.closest&&drag.t.closest('[data-p]'),zn=drag.t.closest&&drag.t.closest('[data-z]');
+ const gt=drag.t.closest&&drag.t.closest('[data-g]');
+ if(gt){const gp=P.find(p=>p.b===gt.dataset.g&&p.c==='gate');st.sel=gp.id;st.zone=null;render()}
+ else if(pin){st.sel=pin.dataset.p;st.zone=null;showTab('places');render();document.querySelector(`.card[data-p="${st.sel}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'})}
+ else if(zn){st.zone=st.zone===zn.dataset.z?null:zn.dataset.z;st.sel=null;st.zf=false;render()}}drag=null});
+document.getElementById('zin').onclick=()=>zoom(1/1.6);
+document.getElementById('zout').onclick=()=>zoom(1.6);
+svg.addEventListener('dblclick',e=>{const p=sp(e);zoom(.5,p.x,p.y)});
+const zbig=document.getElementById('zbig');const setBig=on=>{document.body.classList.toggle('big',on);zbig.setAttribute('aria-pressed',on);zbig.textContent=on?'⤡':'⤢'};zbig.onclick=()=>setBig(!document.body.classList.contains('big'));document.addEventListener('keydown',e=>{if(e.key==='Escape')setBig(false)});
+const types=document.getElementById('types');function buildTypes(){types.innerHTML=Object.entries(TY).map(([k,[n,c]])=>`<button class="tbtn" data-t="${k}" aria-pressed="${svg.dataset.hl===k}"><i style="background:${c}"></i>${tr(n,TYZ[k])}</button>`).join('')+`<span class="stl"><span><i style="background:#179452"></i>✓ ${tr('open','营业中')}</span><span><i style="background:#e08a00"></i>◷ ${tr('closing soon','即将关门')}</span><span><i style="background:#6d7079"></i>✕ ${tr('closed','已关门')}</span><span><i style="background:#c8102e"></i>${tr('you','你的位置')}</span></span>`}buildTypes();types.addEventListener('click',e=>{const b=e.target.closest('.tbtn');if(!b)return;const on=svg.dataset.hl!==b.dataset.t;if(on)svg.dataset.hl=b.dataset.t;else delete svg.dataset.hl;types.querySelectorAll('.tbtn').forEach(x=>x.setAttribute('aria-pressed',on&&x===b))});
+document.getElementById('zr').onclick=()=>{vb=fitVB();setVB()};
+let fitted=true;const mro=new ResizeObserver(()=>{const was=vb.w>=FITW-1;const f=fitVB();if(was){vb=f}setVB()});mro.observe(svg);
+chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;st.cat=b.dataset.c;chips.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;render()});
+document.getElementById('onlyOpen').addEventListener('change',e=>{st.only=e.target.checked;render()});
+fromSel.addEventListener('change',()=>{st.from=fromSel.value;render()});
+needSel.addEventListener('change',()=>{st.need=needSel.value;render()});
+function showTab(t){for(const k of ['find','places','updates']){document.getElementById('tab-'+k).setAttribute('aria-selected',k===t);document.getElementById('pane-'+k).hidden=k!==t}}
+document.getElementById('tab-find').onclick=()=>showTab('find');document.getElementById('tab-updates').onclick=()=>showTab('updates');document.getElementById('goUpd').onclick=()=>showTab('updates');document.getElementById('tab-places').onclick=()=>showTab('places');
+const list=document.getElementById('list');
+const pick=c=>{const p=P.find(x=>x.id===c.dataset.p);st.sel=st.sel===p.id?null:p.id;if(st.sel)focusOn(p);render()};
+list.addEventListener('click',e=>{if(e.target.closest('a'))return;const fv=e.target.closest('.fav');if(fv){const id=fv.dataset.f;FAV.has(id)?FAV.delete(id):FAV.add(id);saveFav();render();return}const a=e.target.closest('.addu');if(a){uPlace.value=a.dataset.u;showTab('updates');document.getElementById('u-text').focus();return}const c=e.target.closest('.card');if(c)pick(c)});
+list.addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(c)}});
+const simSet=()=>{if(!stt.value)return;if(typeof stopPlay==='function')stopPlay();st.sim={d:+sd.value,m:toM(stt.value)};render()};
+sd.addEventListener('change',simSet);stt.addEventListener('change',simSet);
+snow.onclick=()=>{if(typeof stopPlay==='function')stopPlay();st.sim=null;render()};
+const KIND={closed:['Temporarily closed','临时关闭'],open:['Open again','恢复营业'],hours:['New hours','新营业时间'],menu:['Menu / prices','菜单/价格'],photo:['Photo','照片'],other:['Note','备注']};const kindN=k=>{const x=KIND[k]||KIND.other;return tr(x[0],x[1])};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?tr(`${Math.max(1,m)} min ago`,`${Math.max(1,m)} 分钟前`):m<1440?tr(`${Math.round(m/60)} h ago`,`${Math.round(m/60)} 小时前`):tr(`${Math.round(m/1440)} d ago`,`${Math.round(m/1440)} 天前`)};
+let DB=null,AS=null,REP=[],UREADY=false;
+const uPlace=document.getElementById('u-place'),uKind=document.getElementById('u-kind'),uText=document.getElementById('u-text'),uPhoto=document.getElementById('u-photo'),uName=document.getElementById('u-name'),uSend=document.getElementById('u-send'),uStatus=document.getElementById('u-status'),uNote=document.getElementById('u-note');
+const buildUPlace=()=>{const v=uPlace.value;uPlace.innerHTML=P.map(p=>`<option value="${p.id}">${esc(nm(p))}</option>`).join('');if(v)uPlace.value=v;uKind.querySelectorAll('option').forEach(o=>o.textContent=kindN(o.value))};buildUPlace();
+function flagHtml(pid){const r=REP.find(x=>x.place===pid&&(x.kind==='closed'||x.kind==='open'));if(!r||Date.now()-r.at>864e5)return'';return r.kind==='closed'?`<div class="rep">${tr('Reported temporarily closed by a student','学生报告临时关闭')} · ${ago(r.at)}${r.text?': '+esc(r.text):''}</div>`:`<div class="repok">${tr('Reported open by a student','学生报告已恢复营业')} · ${ago(r.at)}</div>`}
+function renderUpdates(){const on=!!DB;for(const el of [uPlace,uKind,uText,uPhoto,uName,uSend])el.disabled=!on;
+ document.getElementById('u-photo-l').hidden=on&&!AS;
+ {const fs=document.getElementById('f-send');if(fs)fs.disabled=!on}
+ if(!on&&UREADY)uNote.textContent=tr('Student updates (photos, menus, temporary closures) work in the online version of this map on claude.ai. In this copy you can use the map, but sending updates is turned off.','同学动态（照片、菜单、临时关闭）只能在 claude.ai 上的在线版使用。这个副本可以正常看地图，但不能发送动态。');
+ const L=document.getElementById('u-list');const pn=id=>{const p=P.find(x=>x.id===id);return p?nm(p):id};
+ L.innerHTML=REP.length?REP.slice(0,40).map(r=>`<div class="ucard"><b>${esc(pn(r.place))} · ${esc(kindN(r.kind))}</b>${r.text?`<span>${esc(r.text)}</span>`:''}${r.photo?`<img src="/_blob/${encodeURIComponent(r.photo)}" alt="${tr('Photo of ','照片：')}${esc(pn(r.place))}" loading="lazy">`:''}<small>${r.name?esc(r.name)+' · ':''}${ago(r.at)}</small></div>`).join(''):`<p class="empty">${on?tr('No updates yet. Be the first to add one.','还没有动态，来发第一条吧。'):tr('No updates in this copy.','这个副本里没有动态。')}</p>`}
+uSend.onclick=async()=>{if(!DB)return;const text=uText.value.trim().slice(0,400),name=uName.value.trim().slice(0,40),f=uPhoto.files&&uPhoto.files[0];
+ if(!text&&!f&&!['closed','open'].includes(uKind.value)){uStatus.textContent=tr('Add a few words or a photo first.','请先写几句话或加一张照片。');return}
+ uSend.disabled=true;uStatus.textContent=tr('Sending…','发送中…');
+ try{let photo=null;if(f&&AS){if(f.size>8e6)throw new Error('the photo is larger than 8 MB');photo=(await AS.upload(f)).id}
+  const id=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  await DB.collection('reports').doc(id).set({place:uPlace.value,kind:uKind.value,text,name,photo,at:Date.now()});
+  uStatus.textContent=tr('Thanks! Your update is now visible to everyone.','谢谢！大家现在都能看到你的动态。');uText.value='';uPhoto.value=''}
+ catch(e){uStatus.textContent=tr('Could not send: ','发送失败：')+((e&&e.message)||tr('please try again later','请稍后再试'))}
+ finally{uSend.disabled=false}};
+renderUpdates();
+(async()=>{const hasUse=!!(window.claude&&typeof window.claude.use==='function');if(!hasUse){UREADY=true;renderUpdates();return}
+ const guard=setTimeout(()=>{if(!DB){UREADY=true;renderUpdates()}},10000);
+ try{DB=await window.claude.use('db');AS=await window.claude.use('assets')}catch(e){DB=null}
+ clearTimeout(guard);UREADY=true;
+ if(DB){try{DB.collection('reports').orderBy('at','desc').limit(200).onSnapshot(sn=>{REP=sn.docs.map(d=>({id:d.id,...d.data()}));render();renderUpdates()},()=>{uStatus.textContent='Updates could not be loaded right now.'})}catch(e){uStatus.textContent='Updates could not be loaded right now.'}}
+ renderUpdates()})();
+const slider=document.getElementById('slider'),playB=document.getElementById('play');let playT=null;
+slider.addEventListener('input',()=>{st.sim={d:T().d,m:+slider.value};render()});
+const stopPlay=()=>{clearInterval(playT);playT=null;playB.setAttribute('aria-pressed','false');playB.textContent='▶'};
+playB.onclick=()=>{if(playT){stopPlay();return}const d=T().d;let m=360;st.sim={d,m};playB.setAttribute('aria-pressed','true');playB.textContent='❚❚';
+ playT=setInterval(()=>{m+=10;if(m>1435){stopPlay();return}st.sim={d,m};render()},90)};
+const toastEl=document.getElementById('toast');let toastT=null;
+function toast(t){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.hidden=true},3500)}
+function copyLink(){const url=location.href;try{navigator.clipboard.writeText(url).then(()=>toast(tr('Link copied: ','链接已复制：')+url),()=>toast(tr('Copy this link: ','请复制此链接：')+url))}catch(e){toast(tr('Copy this link: ','请复制此链接：')+url)}}
+let hashLock=false;
+function readHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return false;
+ if(h.startsWith('p-')){const p=P.find(x=>x.id===h.slice(2));if(p){st.sel=p.id;st.zone=null;flyTo([p.x,p.y]);return true}}
+ if(h.startsWith('z-')){const z=h.slice(2).toUpperCase();if(ZB[z]){st.zone=z;st.sel=null;flyTo(ZC[z]);return true}}return false}
+window.addEventListener('hashchange',()=>{if(!hashLock&&readHash())render()});
+function flyTo(pt){const w=Math.min(vb.w,FITW*.45);vb.w=w;vb.x=pt[0]-w/2;vb.y=pt[1]-w*AR()/2;setVB()}
+const mq=document.getElementById('mq'),mqmsg=document.getElementById('mqmsg');
+document.getElementById('mql').innerHTML=[...P.map(p=>p.n),...P.map(p=>p.zh),...Z.map(z=>z.id)].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option value="${esc(v)}"></option>`).join('');
+const say=t=>{mqmsg.textContent=t;mqmsg.hidden=false};
+function subCenter(z,sub){if(!sub||!SUB[z])return null;const e=SUB[z].find(r=>r[4]&&r[4].startsWith(z)&&r[4].slice(z.length).toLowerCase().includes(sub));if(!e)return null;return uvP(ZB[z],(e[0]+e[2])/2,(e[1]+e[3])/2)}
+function doSearch(q){q=q.trim();if(!q){mqmsg.hidden=true;return}
+ const rm=q.match(/^([A-Ga-g])\s*([1-6])\s*[-–]?\s*([a-jA-J])?\s*[-–]?\s*([1-9])(\d{2})$/);
+ if(rm){const z=rm[1].toUpperCase()+rm[2],sub=(rm[3]||'').toLowerCase();if(ZB[z]){st.zone=z;st.sel=null;flyTo(subCenter(z,sub)||ZC[z]);say(tr(`${z}${sub}: floor ${rm[4]}, room ${rm[4]}${rm[5]}`,`${z}${sub}：${rm[4]} 层，${rm[4]}${rm[5]} 号房`)+(zi(z)?' · '+zi(z):''));render();return}}
+ const zq=q.toUpperCase().replace(/\s/g,'');if(ZB[zq]){st.zone=zq;st.sel=null;flyTo(ZC[zq]);say(`${zq}${zi(zq)?' · '+zi(zq):''}`);render();return}
+ const ql=q.toLowerCase(),p=P.find(x=>x.n.toLowerCase()===ql||x.zh===q)||P.find(x=>(x.n+' '+x.zh+' '+x.w).toLowerCase().includes(ql));
+ if(p){st.sel=p.id;st.zone=null;flyTo([p.x,p.y]);say(`${nm(p)} · ${p.w}`);render();return}
+ say(tr(`Nothing found for “${q}”. Try a place name (Starbucks, laundry) or a room number like D5-c104.`,`没有找到“${q}”。试试地点名称（如 星巴克、洗衣房）或房间号（如 D5-c104）。`))}
+mq.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch(mq.value)}else if(e.key==='Escape'){mq.value='';mqmsg.hidden=true}});
+mq.addEventListener('change',()=>{if(P.some(p=>p.n===mq.value||p.zh===mq.value))doSearch(mq.value)});
+const INTRO=[[['Tap a building or a pin','点击建筑或图标'],['A card shows what is inside and until when it is open. Click a numbered gate for its hours.','卡片会显示里面有什么、营业到几点。点击带编号的校门可查看开放时间。']],[['Find a place','找地方'],['In the panel, choose where you are and what you need. The map draws the way.','在面板里选择你在哪里、需要什么，地图会画出路线。']],[['Drag the time slider','拖动时间滑块'],['In the top bar: see what is open at another hour, or press ▶ to play the whole day.','在顶部栏查看其他时间哪些地方营业，或按 ▶ 播放一整天。']]];let iCur=-1;
+const introEl=document.getElementById('intro');
+function showIntro(i){if(i>=INTRO.length){iCur=-1;introEl.hidden=true;try{localStorage.setItem('gzic-intro','1')}catch(e){}return}
+ iCur=i;introEl.hidden=false;introEl.innerHTML=`<b>${tr(...INTRO[i][0])}</b><p>${tr(...INTRO[i][1])}</p><div class="acts"><span class="dots">${tr(`${i+1} of ${INTRO.length}`,`${i+1} / ${INTRO.length}`)}</span><span><button class="lnk" id="iskip">${tr('Skip','跳过')}</button> <button class="btn" id="inext">${i===INTRO.length-1?tr('Got it','知道了'):tr('Next','下一步')}</button></span></div>`;
+ document.getElementById('inext').onclick=()=>showIntro(i+1);document.getElementById('iskip').onclick=()=>showIntro(INTRO.length)}
+document.getElementById('zhelp').onclick=()=>showIntro(0);
+let seenIntro=false;try{seenIntro=localStorage.getItem('gzic-intro')==='1'}catch(e){}
+if(!seenIntro)showIntro(0);
+let fRate=0;const fRateEl=document.getElementById('f-rate'),fText=document.getElementById('f-text'),fName=document.getElementById('f-name'),fSend=document.getElementById('f-send'),fCopy=document.getElementById('f-copy'),fStatus=document.getElementById('f-status');
+fRateEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fRate=+b.dataset.r;fRateEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const fBody=()=>`GZIC Open Now feedback (v3.1)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
+fCopy.onclick=()=>{const t=fBody();try{navigator.clipboard.writeText(t).then(()=>{fStatus.textContent=tr('Copied. Paste it into a chat with the team.','已复制，请粘贴到和团队的聊天里。')},()=>{fStatus.textContent=t})}catch(e){fStatus.textContent=t}};
+fSend.onclick=async()=>{if(!DB)return;if(!fRate&&!fText.value.trim()){fStatus.textContent=tr('Pick a rating or write a few words first.','请先打分或写几句话。');return}
+ fSend.disabled=true;fStatus.textContent=tr('Sending…','发送中…');
+ try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v3.1',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
+ catch(e){fStatus.textContent=tr('Could not send: ','发送失败：')+((e&&e.message)||tr('try again later','请稍后再试'))}finally{fSend.disabled=!DB}};
+const I18N={iam:['I am at','我在'],ineed:['I need','我需要'],tip1:['Tip: click a building or a gate on the map to see what is inside and until when it is open.','提示：点击地图上的建筑或校门，看看里面有什么、营业到几点。'],help1:['Students can help:','同学们可以帮忙：'],help2:['add photos, menus and notes like “temporarily closed” or “open again” in the','在这里添加照片、菜单和“临时关闭/恢复营业”等信息：'],onlyOpen:['Open now only','只看营业中'],tabFind:['Find a place','找地方'],tabUpd:['Updates','动态'],qph:['Search: canteen, laundry, gate, D5…','搜索：食堂、洗衣房、校门、D5…'],mqph:['Search a place or room, e.g. D5-c104','搜索地点或房间号，如 D5-c104'],uplace:['Place','地点'],ukind:['What changed','发生了什么'],udet:['Details','详情'],udetph:['e.g. Closed today for cleaning, back tomorrow at 07:00','例如：今天清洁停业，明天 07:00 恢复'],uphoto:['Photo (optional)','照片（可选）'],uname:['Your name (optional)','你的名字（可选）'],usend:['Send update','发送动态'],ulatest:['Latest updates','最新动态'],fhead:['Feedback about this app','对本应用的反馈'],ftip:['Testing the app for us? Tell us what you tried and what was confusing.','在帮我们测试吗？告诉我们你尝试了什么、哪里不清楚。'],ftext:['What did you try? What was hard?','你尝试了什么？哪里比较难？'],fname:['Name (optional)','名字（可选）'],fsend:['Send feedback','发送反馈'],fcopy:['Copy feedback text','复制反馈文字'],unote:['Students can add photos, menus and notes such as “temporarily closed” or “open again”. Pick a place, choose what changed and send. Updates are visible to everyone who can open this page.','同学们可以添加照片、菜单以及“临时关闭”“恢复营业”等信息。选择地点和变化内容后发送，所有能打开此页面的人都能看到。'],now:['Now','现在']};
+const langB=document.getElementById('lang');
+function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';langB.textContent=LANG==='zh'?'EN':'中文';
+ document.querySelectorAll('[data-i18n]').forEach(el=>{const k=I18N[el.dataset.i18n];if(k&&!(el.id==='u-note'&&UREADY&&!DB))el.textContent=tr(k[0],k[1])});
+ document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const k=I18N[el.dataset.i18nPh];if(k)el.placeholder=tr(k[0],k[1])});
+ buildChips();buildTypes();buildDays();buildSelects();buildUPlace();if(iCur>=0)showIntro(iCur)}
+langB.onclick=()=>{LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('gzic-lang',LANG)}catch(e){}applyLang();render();renderUpdates()};
+applyLang();
+readHash();
+window.GZIC={P,stat,recommend,walk,showTab,set:(o)=>{Object.assign(st,o);fromSel.value=st.from;needSel.value=st.need;render()}};
+render();
+const tick=setInterval(()=>{if(!st.sim)render()},30000);
+}
+</script>
+</body>
+</html>
