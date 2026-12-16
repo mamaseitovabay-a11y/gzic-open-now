@@ -53,6 +53,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visibl
 .stub{stroke:#5d5c68;stroke-width:13;stroke-linecap:round;fill:none;pointer-events:none}
 .zone:hover .pl{fill:#f6f5fc}
 .zone.on .pl{fill:#d4ecdd}
+.zone.lawn .pl{fill:#a9d39b}.zone.lawn:hover .pl{fill:#b6dca8}.zone.lawn.on .pl{fill:#c3e6b3}
 .bl{fill:#2c2b33;transition:opacity .2s;filter:url(#sh)}
 .t-food{fill:#e0762b}.t-study{fill:#3159c4}.t-living{fill:#7b52b9}.t-sport{fill:#2f8a57}.t-health{fill:#d23f4a}.t-services{fill:#14858f}.t-other{fill:#5b5966}
 #map[data-hl] .bl{opacity:.15}
@@ -208,6 +209,8 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
  .toast{top:54px;bottom:auto;left:54px;right:8px;transform:none;max-width:none}
  .types{bottom:4px}.tbtn,.stl{min-height:28px}
 }
+.gps{font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px}
+.gps b{color:var(--ink)}.gps .warn{color:var(--soon)}.gps .acts{display:flex;gap:14px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -245,6 +248,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
         <label for="need"><span data-i18n="ineed">I need</span><select id="need"></select></label>
       </div>
       <button class="lnk" id="useMe" data-i18n="useme">📍 Use my location</button>
+      <div id="gpsInfo" class="gps" hidden aria-live="polite"></div>
       <div id="result" aria-live="polite"></div>
       <p class="tip" data-i18n="tip1">Tip: click a building or a gate on the map to see what is inside and until when it is open.</p>
       <p class="tip"><b data-i18n="help1">Students can help:</b> <span data-i18n="help2">add photos, menus and notes like “temporarily closed” or “open again” in the</span> <button class="lnk" id="goUpd" data-i18n="tabUpd">Updates</button></p>
@@ -276,7 +280,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
       <div class="row2"><button class="btn" id="f-send" data-i18n="fsend">Send feedback</button><button class="btn ghost2" id="f-copy" data-i18n="fcopy">Copy feedback text</button></div>
       <p class="tip" id="f-status" aria-live="polite"></p>
     </div>
-    <div class="foot"><b>v3.8</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid. “Where am I” matches your phone’s GPS to the plan using the campus outline and building positions from OpenStreetMap (accuracy about 20–50 m); your location stays on your device.</div>
+    <div class="foot"><b>v3.9</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid. “Where am I” matches your phone’s GPS to the plan using the campus outline and building positions from OpenStreetMap (accuracy about 20–50 m); your location stays on your device.</div>
   </aside>
 </main>
 <script>
@@ -350,8 +354,8 @@ const P=[
  {id:'bng',n:'City bus stops, North Gate',zh:'华工广州国际校区北门站',b:'D6',c:'bus',w:'outside Gate 4, Nanda Avenue',xy:[640,24],s:[{d:ALL,r:[['06:00','22:00']]}],ok:0,info:'City buses 番87 and 番72 (amap).'},
  {id:'f1s',tel:['020-81181608'],web:'https://www2.scut.edu.cn/gzic/',n:'Campus service centre',zh:'校区服务中心',b:'F1',c:'service',w:'F1, campus offices',s:[{d:WD,r:[['08:50','12:00'],['14:00','17:00']]}],ok:8,info:'General campus office hours, Monday to Friday. Phone below: campus general affairs office.'}
 ];
-const ZI={A5:'Campus clinic',D3:'Public Laboratory Building',D5:'Junde College dorms (峻德书院) and D5 canteen',A4:'Chongzhen College dorms (崇真书院)',D6:'Gymnasium and sports field',E3:'Library and archives',E5:'Centre for Mass Entrepreneurship and Innovation',F1:'Campus Admin Supporting Centre',F3:'Public Teaching Building',F5:'Student dorms and F5 canteen',F6:'Primary school and kindergarten',G5:'Faculty apartments',B1:'Building B1, canteen in B1e',B2:'Sports track',C3:'Building C3, café'};
-const ZIZ={A5:'校区综合门诊部',D3:'公共实验楼',D5:'峻德书院学生宿舍与D5餐厅',A4:'崇真书院学生宿舍',D6:'体育馆/运动场',E3:'图书馆/档案馆',E5:'双创中心（文化活动中心）',F1:'校区服务中心',F3:'公共教学楼',F5:'学生宿舍与F5餐厅',F6:'小学/幼儿园',G5:'人才公寓',B1:'B1楼，B1e有餐厅',B2:'运动场',C3:'C3楼，咖啡厅'};
+const ZI={E1:'Central lawn',E2:'Central lawn',A5:'Campus clinic',D3:'Public Laboratory Building',D5:'Junde College dorms (峻德书院) and D5 canteen',A4:'Chongzhen College dorms (崇真书院)',D6:'Gymnasium and sports field',E3:'Library and archives',E5:'Centre for Mass Entrepreneurship and Innovation',F1:'Campus Admin Supporting Centre',F3:'Public Teaching Building',F5:'Student dorms and F5 canteen',F6:'Primary school and kindergarten',G5:'Faculty apartments',B1:'Building B1, canteen in B1e',B2:'Sports track',C3:'Building C3, café'};
+const ZIZ={E1:'中心草坪',E2:'中心草坪',A5:'校区综合门诊部',D3:'公共实验楼',D5:'峻德书院学生宿舍与D5餐厅',A4:'崇真书院学生宿舍',D6:'体育馆/运动场',E3:'图书馆/档案馆',E5:'双创中心（文化活动中心）',F1:'校区服务中心',F3:'公共教学楼',F5:'学生宿舍与F5餐厅',F6:'小学/幼儿园',G5:'人才公寓',B1:'B1楼，B1e有餐厅',B2:'运动场',C3:'C3楼，咖啡厅'};
 const zi=id=>ZI[id]?tr(ZI[id],ZIZ[id]||ZI[id]):'';
 const ZX={D5:['Covered walkways connect every D5 dorm building to the canteen, so you can get food without going outside.','D5各栋宿舍都有连廊通往餐厅，下雨也不用出门。'],E5:['The E5 blocks are linked by covered walkways on the 2nd floor.','E5各楼之间二层有架空连廊相连。']};
 const TYZ={food:'餐饮',study:'教学与学习',living:'宿舍与生活',sport:'运动',health:'医疗',services:'服务',other:'其他'};
@@ -361,7 +365,8 @@ const tagHtml=ok=>{const x=TAGS[ok]||TAGS[0];return`<span class="tag ${x[0]}">${
 function floorOf(w){let m=w.match(/floors?\s*(\d(?:–\d)?)/i);if(m)return m[1];m=w.match(/[A-Ga-g]\d\s*-?\s*[a-j]?\s*(\d)\d{2}\b/)||w.match(/room\s*[A-Za-z]?(\d)\d{2}\b/i);return m?m[1]:null}
 const IC={food:'M-5-8v16M-7.5-8v4a2.5 2.5 0 0 0 5 0v-4M5-8c-3.5 2-3.5 8 0 9v7',shop:'M-7-3h14l-1.2 11h-11.6zM-3.5-3v-2a3.5 3.5 0 0 1 7 0v2',laundry:'M-7-8h14v16h-14zM-4.5 2a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M-5-5.5h2',study:'M-8-6c3-1.5 6-1.5 8 1c2-2.5 5-2.5 8-1v13c-3-1-6-1-8 1c-2-2-5-2-8-1zM0-5v13',sport:'M-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M-8 0h16M0-8c-4 4-4 12 0 16M0-8c4 4 4 12 0 16',health:'M-2.5-8h5v5.5h5.5v5h-5.5v5.5h-5v-5.5h-5.5v-5h5.5z',service:'M0-6.5a.5.5 0 1 0 0 1M0-1v9',parcel:'M-8-4l8-4 8 4v9l-8 4-8-4zM-8-4l8 4 8-4M0 0v9',wc:'M-5-8.5a1.6 1.6 0 1 0 .01 0M5-8.5a1.6 1.6 0 1 0 .01 0M-7-5h4v6h-1v7h-2v-7h-1zM3-5h4l1.5 7h-2v6h-3v-6h-2z',bus:'M-6-8h12a2 2 0 0 1 2 2v11h-16v-11a2 2 0 0 1 2-2zM-8-2h16M-4.5 5v3M4.5 5v3'};
 var S3=null,VW={th:0,tilt:1},RT_PTS=null,HERE_PT=null,LDIRTY=false,PKEY='',INTERACT=false,LASTK='',PDIRTY=true;
-var ME={on:false,watch:null,fix:null,follow:true,near:null,first:true};
+var ME={on:false,watch:null,fix:null,follow:true,near:null,first:true,raw:null,skipped:0,pick:false,dist:0,mode:'none'};
+var GFIX={mode:'none'};try{GFIX=JSON.parse(localStorage.getItem('gzic-geo-fix'))||GFIX}catch(e){}
 const M_PER_UNIT=1.5,WALK=80,MIN_STAY=10;
 const xw=y=>60+(720-y)*0.33,xr=y=>xw(y)+160;
 const Z=[];
@@ -387,8 +392,9 @@ const SUB={A1:[[.05,.2,.45,.95],[.55,.1,.95,.95]],A2:[[.08,.12,.92,.88,'A2a–d'
  G1:[[.05,.75,.8,.92,'G1a'],[.55,.08,.8,.75,'G1b']],G2:[[.15,.1,.55,.25],[.15,.25,.35,.9]],G3:[[.1,.05,.45,.35],[.55,.15,.85,.85]],
  G5:[[.16,.07,.34,.15,'G5i'],[.47,.07,.66,.15,'G5j'],[.71,.21,.87,.28,'G5h'],[.13,.38,.32,.44,'G5g'],[.58,.46,.76,.51,'G5f'],[.34,.56,.53,.62,'G5e'],[.08,.71,.26,.76,'G5c'],[.53,.69,.74,.75,'G5d'],[.05,.9,.24,.96,'G5a'],[.5,.88,.71,.94,'G5b']]};
 const ZB={};for(const z of Z)ZB[z.id]=z;
+const LAWN=new Set(['E1','E2']);
 const TY={food:['Food','#e0762b'],study:['Teaching & study','#3159c4'],living:['Dorms & living','#7b52b9'],sport:['Sport','#2f8a57'],health:['Health','#d23f4a'],services:['Services','#14858f'],other:['Other','#5b5966']};
-const ZT={A4:'living',A6:'living',D5:'living',F5:'living',G5:'living',D6:'sport',B2:'sport',A5:'health',F1:'services',E5:'services',F6:'other',B1:'study'};
+const ZT={E1:'other',E2:'other',A4:'living',A6:'living',D5:'living',F5:'living',G5:'living',D6:'sport',B2:'sport',A5:'health',F1:'services',E5:'services',F6:'other',B1:'study'};
 const SUBT={'D5a':'food','D5b':'food','B1d–e':'food'};
 const ztype=id=>ZT[id]||'study';
 function uvP(z,u,v){const[a,b,c,d]=z.pts,U=.04+u*.92,V=.04+v*.92,t=[a[0]+(b[0]-a[0])*U,a[1]+(b[1]-a[1])*U],o=[d[0]+(c[0]-d[0])*U,d[1]+(c[1]-d[1])*U];return[t[0]+(o[0]-t[0])*V,t[1]+(o[1]-t[1])*V]}
@@ -403,7 +409,7 @@ for(const z of Z){const[cx,cy]=ctr(z);let inner='';
  else if(SUB[z.id])inner=SUB[z.id].map(([u1,v1,u2,v2,l])=>{const q=[uvP(z,u1,v1),uvP(z,u2,v1),uvP(z,u2,v2),uvP(z,u1,v2)],m=uvP(z,(u1+u2)/2,(v1+v2)/2);return`<polygon class="bl t-${(l&&SUBT[l])||ztype(z.id)}" points="${pp(q)}"/>`+(l?`<text class="sl" x="${m[0].toFixed(1)}" y="${m[1].toFixed(1)}">${l}</text>`:'')}).join('');
  else if(z.k!=='open')inner=`<polygon class="bl t-${ztype(z.id)}" points="${pp(inset(z.pts,14))}"/>`;
  const lc=z.k==='open'||z.k==='track'?' dk':SUB[z.id]?' hal':'';const nm=ZI[z.id]?`<title>${z.id} · ${ZI[z.id]}</title>`:`<title>${z.id} · ${TY[ztype(z.id)][0]}</title>`;
- html+=`<g class="zone" data-z="${z.id}">${nm}<polygon class="pl" points="${pp(z.pts)}"/>${inner}<text class="lb${lc}" x="${z.k==='half'?493:cx}" y="${cy}">${z.id}</text></g>`}
+ const lawn=LAWN.has(z.id);html+=`<g class="zone${lawn?' lawn':''}" data-z="${z.id}">${nm}<polygon class="pl" points="${pp(z.pts)}"/>${inner}${lawn?'':`<text class="lb${lc}" x="${z.k==='half'?493:cx}" y="${cy}">${z.id}</text>`}</g>`}
 
 /* roads: one connected network. Asphalt between the blocks, centre lines on the main roads; lamps along them */
 const RS=[[xr(600)+6,600,914,600],[xr(192.5)+4,192.5,840,192.5],[xw(408)+8,406,910,406],[xw(334)+8,335,910,335],[470,50,840,50],...[485,595,715,815].map(x=>[x,406,x,714]),...[595,715,815].map(x=>[x,196,x,335]),[595,50,595,192],[xr(712),714,xr(410),410]];
@@ -423,7 +429,8 @@ html+=`<ellipse cx="${xw(370)+62}" cy="371" rx="44" ry="22" fill="#1d8be0"/><ell
 const BR=[335,395,485,595,655,715,815];
 html+=BR.map((x,i)=>`<g class="br2"><title>Bridge ${i+1}</title><rect x="${x-3}" y="343" width="9" height="57" rx="1" fill="#000" opacity=".18"/><rect x="${x-7}" y="338" width="14" height="5" rx="1.5" fill="#cbc4b3"/><rect x="${x-7}" y="397" width="14" height="5" rx="1.5" fill="#cbc4b3"/><rect x="${x-4.5}" y="341" width="9" height="58" rx="1.2" fill="#ece6d8" stroke="#8f8879" stroke-width=".8"/><path d="M${x-3.2} 343V397M${x+3.2} 343V397" stroke="#8f8879" stroke-width=".8" stroke-dasharray="2.6 1.4"/></g>`).join('');
 html+=`<text x="540" y="401" text-anchor="middle" font-size="9" font-style="italic" fill="#3d6b3a" style="font-family:sans-serif;pointer-events:none">Dragon-boat course · 龙舟赛道</text>`;
-{const cx=655,cy=519;let f='';for(const r of [34,62,90,118,146,174])f+=`<path d="M${(cx-r*.82).toFixed(1)} ${(cy+r*.57).toFixed(1)}A${r} ${r} 0 0 0 ${(cx+r*.82).toFixed(1)} ${(cy+r*.57).toFixed(1)}" fill="none" stroke="#d3d2df" stroke-width="1.5"/>`;for(let a=40;a<=140;a+=20){const t=a*Math.PI/180;f+=`<line x1="${cx}" y1="${cy}" x2="${(cx+Math.cos(t)*190).toFixed(1)}" y2="${(cy+Math.sin(t)*190).toFixed(1)}" stroke="#d3d2df" stroke-width="1.5"/>`}html+=`<g clip-path="url(#plz)" pointer-events="none">${f}</g>`}
+{const cx=655,cy=519;let f='';for(const r of [34,62,90,118,146,174])f+=`<path d="M${(cx-r*.82).toFixed(1)} ${(cy+r*.57).toFixed(1)}A${r} ${r} 0 0 0 ${(cx+r*.82).toFixed(1)} ${(cy+r*.57).toFixed(1)}" fill="none" stroke="#eef3e2" stroke-opacity=".8" stroke-width="2"/>`;for(let a=40;a<=140;a+=20){const t=a*Math.PI/180;f+=`<line x1="${cx}" y1="${cy}" x2="${(cx+Math.cos(t)*190).toFixed(1)}" y2="${(cy+Math.sin(t)*190).toFixed(1)}" stroke="#eef3e2" stroke-opacity=".8" stroke-width="2"/>`}{let sd=3;const rn=()=>(sd=sd*16807%2147483647)/2147483647;for(const[x0,y0,w,h] of [[600,525,110,65],[600,610,110,102]])for(let i=0;i<10;i++){const x=x0+6+rn()*(w-12),y=y0+6+rn()*(h-12),r=3+rn()*2.5;f+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${rn()>.5?'#5f9a58':'#76b06c'}"/>`}}
+ html+=`<g clip-path="url(#plz)" pointer-events="none">${f}</g>`}
 const G=[[1,655,738,'South'],[4,595,28,'North'],[3,xw(150)-18,150,'Northwest'],[2,xw(560)-18,560,'Southwest'],[5,936,198,'Northeast'],[6,936,595,'Southeast']];
 {const L=(a,b,c,d)=>`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}"/>`;let r='<g class="stub">';for(const[n,x,y] of G){const tx=n===1||n===4?x:n===5||n===6?912:x+24,ty=n===1?712:n===4?50:y;r+=L(x,y,tx,ty)}html+=r+'</g>'}
 html+='<rect id="night" x="-500" y="-500" width="2000" height="1800" fill="#0b1640" opacity="0"/>';
@@ -590,6 +597,7 @@ svg.addEventListener('pointerup',e=>{up(e);if(orb){orb=null;return}if(!drag)retu
   if(Math.hypot(vx,vy)>.3&&now-last[2]<90){const k=drag.k;let t0=performance.now();const step=t=>{const d=Math.min(40,t-t0);t0=t;vb.x-=vx*d/k;vb.y-=vy*d/k;const fr=Math.pow(.93,d/16);vx*=fr;vy*=fr;setVB();fling=Math.hypot(vx,vy)>.03?requestAnimationFrame(step):0};fling=requestAnimationFrame(step)}
   drag=null;return}
  const now=performance.now();if(drag.pt==='touch'&&now-lastTap<320&&lastTapXY&&Math.hypot(e.clientX-lastTapXY[0],e.clientY-lastTapXY[1])<30){lastTap=0;const p=toSvg(e.clientX,e.clientY);zoomTo(.5,p[0],p[1]);drag=null;return}
+ if(ME&&ME.pick){const p=toSvg(e.clientX,e.clientY),m=isProj()?unP2(p[0],p[1]):p;meCalib(m[0],m[1]);drag=null;return}
  lastTap=now;lastTapXY=[e.clientX,e.clientY];
  const pin=drag.t.closest&&drag.t.closest('[data-p]'),zn=drag.t.closest&&drag.t.closest('[data-z]'),gt=drag.t.closest&&drag.t.closest('[data-g]');
  if(gt){const gp=P.find(p=>p.b===gt.dataset.g&&p.c==='gate');st.sel=gp.id;st.zone=null;render()}
@@ -682,11 +690,11 @@ let seenIntro=false;try{seenIntro=localStorage.getItem('gzic-intro')==='1'}catch
 if(!seenIntro)showIntro(0);
 let fRate=0;const fRateEl=document.getElementById('f-rate'),fText=document.getElementById('f-text'),fName=document.getElementById('f-name'),fSend=document.getElementById('f-send'),fCopy=document.getElementById('f-copy'),fStatus=document.getElementById('f-status');
 fRateEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fRate=+b.dataset.r;fRateEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-const fBody=()=>`GZIC Open Now feedback (v3.8)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
+const fBody=()=>`GZIC Open Now feedback (v3.9)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
 fCopy.onclick=()=>{const t=fBody();try{navigator.clipboard.writeText(t).then(()=>{fStatus.textContent=tr('Copied. Paste it into a chat with the team.','已复制，请粘贴到和团队的聊天里。')},()=>{fStatus.textContent=t})}catch(e){fStatus.textContent=t}};
 fSend.onclick=async()=>{if(!DB)return;if(!fRate&&!fText.value.trim()){fStatus.textContent=tr('Pick a rating or write a few words first.','请先打分或写几句话。');return}
  fSend.disabled=true;fStatus.textContent=tr('Sending…','发送中…');
- try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v3.8',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
+ try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v3.9',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
  catch(e){fStatus.textContent=tr('Could not send: ','发送失败：')+((e&&e.message)||tr('try again later','请稍后再试'))}finally{fSend.disabled=!DB}};
 const GEO={lat0:23.0135,lon0:113.4005,cp:[[-324.8,-345.0,289.1,649.3],[-230.5,-379.3,363.4,665.7],[-151.6,-335.0,422.7,644.6],[-92.2,-367.1,441.1,689.2],[-96.3,-305.2,463.2,646.9],[-159.8,-222.3,440,557.5],[-178.3,-89.6,456.6,453.7],[88.1,1.1,655,463.5],[-34.8,275.3,655,266],[-288.9,456.7,493,120],[-199.8,494.3,554,120],[-205.9,223.4,482.2,271.5],[-234.6,295.2,477.1,227.1],[-155.7,276.4,548.6,253.2],[-178.3,329.5,548.6,217.4],[-133.2,202.4,546,289.1],[-175.2,154.8,483.9,311.5],[87.1,345.0,746,266],[56.4,425.7,747.2,221.1],[129.1,416.9,785.7,238.7],[120.9,285.3,744.3,317.6],[170.1,319.6,782.8,289.1],[257.2,324.0,838.1,294.5],[279.7,367.1,860.5,276.9],[327.9,345.0,877.4,292.7],[302.3,406.9,880.4,264.2],[222.3,402.5,842.7,255.1],[281.8,272.0,836,318.2],[346.3,289.7,874.9,315.8],[189.6,481.0,844.8,218.6],[235.7,498.7,871.5,218.6],[281.8,482.1,890.5,235],[315.6,-155.9,765,658.7],[-13.3,-268.7,523,642.2],[50.2,-252.1,569.9,646.5],[37.9,-315.1,541.4,690.1],[-434.4,96.2,264,246.1],[-367.8,123.8,328.8,246.1],[-349.4,255.4,353.7,177],[-426.2,194.6,281.2,177],[-614.9,-637.3,55.3,722],[560.9,-144.9,922,722],[286.9,568.0,922,192],[156.3,515.7,845,192],[69.2,717.4,845,45],[-468.0,340.3,262.6,100],[-442.6,18.8,246.8,297.9],[-380.1,46.4,311.7,297.9]],tri:[[20,8,7],[34,32,7],[28,32,41],[42,28,41],[28,42,24],[3,1,40],[1,0,40],[45,9,44],[9,10,44],[34,35,32],[32,35,41],[41,35,40],[35,3,40],[0,46,40],[46,45,40],[46,36,45],[6,46,0],[43,42,44],[1,5,0],[5,6,0],[46,47,36],[6,47,46],[27,20,7],[27,28,24],[22,27,24],[32,27,7],[28,27,32],[23,22,24],[22,23,26],[21,22,26],[27,21,20],[21,27,22],[38,9,45],[8,15,7],[13,15,8],[15,13,11],[42,25,24],[31,25,42],[25,23,24],[25,31,26],[23,25,26],[5,33,6],[33,34,7],[6,33,7],[4,33,5],[33,35,34],[35,33,3],[33,4,3],[16,47,6],[16,15,11],[16,6,7],[15,16,7],[36,39,45],[39,38,45],[38,12,9],[13,12,11],[12,38,11],[31,30,26],[30,29,26],[30,31,42],[43,30,42],[29,30,43],[10,18,44],[18,43,44],[2,5,1],[2,4,5],[2,1,3],[4,2,3],[37,16,11],[16,37,47],[38,37,11],[39,37,38],[47,37,36],[37,39,36],[9,14,10],[12,14,9],[14,12,13],[14,13,8],[18,14,8],[14,18,10],[19,29,43],[18,19,43],[29,19,26],[19,21,26],[21,17,20],[19,17,21],[17,19,18],[20,17,8],[17,18,8]],H:[0.795913,0.158797,594.631,0.324534,-0.682956,467.657,0.000143959,-8.68982e-05,1.0],out:[[136.3,-330.4],[-153.3,-452.1],[-363.7,-539.5],[-386.1,-503.8],[-394.6,-509.2],[-411.4,-531.8],[-423.2,-559.4],[-427.3,-573.1],[-592.7,-644.2],[-604.6,-643.9],[-614.9,-637.3],[-617.4,-630.5],[-538.8,-289.7],[-513.0,-137.9],[-501.4,-12.9],[-468.0,340.3],[-423.5,423.5],[-372.2,505.2],[-346.3,543.6],[-315.1,564.5],[-174.7,620.9],[-160.2,626.6],[-33.7,677.5],[69.2,717.4],[156.3,515.7],[286.9,568.0],[300.0,534.7],[396.4,289.5],[435.4,190.6],[560.9,-144.9],[546.9,-153.3],[449.0,-194.6],[315.6,-248.2]]};
 const geoM=(la,lo)=>[(lo-GEO.lon0)*111320*Math.cos(GEO.lat0*Math.PI/180),(la-GEO.lat0)*110574];
@@ -704,21 +712,57 @@ const zme=document.getElementById('zme'),useMeB=document.getElementById('useMe')
 function drawMe(k){const g=document.getElementById('me');if(!g)return;if(!ME||!ME.fix){g.innerHTML='';return}if(!k)k=Math.max(.2,Math.min(.68,.8*vb.w/1000));const f=ME.fix,[x,y]=P2(f.u,f.v,0).map(n=>n.toFixed(1));
  g.innerHTML=`<circle class="me-acc" cx="${x}" cy="${y}" r="${Math.max(4,f.acc/1.34).toFixed(1)}"/><circle class="me-ring" cx="${x}" cy="${y}" r="${(12*k).toFixed(1)}"/><circle class="me-dot" cx="${x}" cy="${y}" r="${(10*k).toFixed(1)}" stroke-width="${(3.5*k).toFixed(2)}"><title>${tr('You are here','你在这里')}</title></circle>`}
 const distTxt=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m';
-function meFix(la,lo,acc){acc=Math.min(acc||30,500);let d=campusDist(la,lo),gcj=false;
- if(d>150){const g=gcjFix(la,lo),d2=campusDist(g[0],g[1]);if(d2<=150){la=g[0];lo=g[1];d=d2;gcj=true}}
- if(d>150){PDIRTY=true;const was=!!ME.fix;ME.fix=null;delete ZC.me;if(st.from==='me')st.from=ME.near||'D3';buildSelects();drawMe();render();
+const zoneD=(id,u,v)=>{const z=ZB[id];if(!z)return 1e9;if(inPoly([u,v],z.pts))return 0;let d=1e9;for(let i=0;i<4;i++)d=Math.min(d,segD([u,v],z.pts[i],z.pts[(i+1)%4]));return d};
+function meFix(la,lo,acc){acc=Math.max(3,acc||30);const t=Date.now();ME.raw={la,lo,acc,t};
+ /* 1. which coordinate system: a saved correction wins; otherwise GCJ-02 is assumed when only the corrected point is on campus */
+ let L=la,O=lo,mode=GFIX.mode==='gcj'?'gcj':'none';
+ if(mode==='gcj')[L,O]=gcjFix(la,lo);
+ let d=campusDist(L,O);
+ if(mode==='none'&&GFIX.mode!=='off'&&d>150){const g=gcjFix(la,lo),d2=campusDist(g[0],g[1]);if(d2<=150){L=g[0];O=g[1];d=d2;mode='gcj-auto'}}
+ ME.dist=d;ME.mode=mode;const gcj=mode!=='none';
+ if(d>3000){PDIRTY=true;const was=!!ME.fix;ME.fix=null;ME.near=null;delete ZC.me;if(st.from==='me')st.from='D3';buildSelects();drawMe();updGps();render();
   if(ME.first||was){ME.first=false;toast(tr(`You are ${distTxt(d)} from campus. When you are on campus the map will follow you; for now choose a building in “I am at”.`,`你距离校园 ${distTxt(d)}。到校园后地图会跟随你；现在请在“我在”中选择建筑。`))}
   return{inside:false,d:Math.round(d)}}
- PDIRTY=true;const[u,v]=geo2map(la,lo),nz=nearZone(u,v);ME.fix={u,v,acc,gcj};ZC.me=[u,v];ME.near=nz;if(ME.follow)st.from='me';buildSelects();
- if(ME.first){ME.first=false;flyTo([u,v]);toast(tr(`You are near ${nz}${zi(nz)?' · '+zi(nz):''} (±${Math.round(acc)} m). “I am at” now follows you.`,`你在 ${nz}${zi(nz)?' · '+zi(nz):''} 附近（±${Math.round(acc)} 米）。“我在”会跟随你的位置。`))}
- render();return{inside:true,near:nz,u:Math.round(u),v:Math.round(v),gcj}}
+ let[u,v]=geo2map(L,O);if(GFIX.mode==='off'){u+=GFIX.du;v+=GFIX.dv}
+ /* 2. steadier tracking: ignore readings much worse than the last good one, smooth small wobbles */
+ const p=ME.fix;
+ if(p&&t-p.t<20000){const jump=Math.hypot(u-p.u,v-p.v)*1.34;
+  if(acc>Math.max(120,p.acc*3)||(jump>Math.max(60,3*(acc+p.acc))&&acc>p.acc)){ME.skipped++;updGps();return{skipped:true}}
+  if(jump<2*(acc+p.acc)){const k=Math.min(1,Math.max(.25,p.acc/(p.acc+acc)));u=p.u+(u-p.u)*k;v=p.v+(v-p.v)*k;acc=p.acc*(1-k)+acc*k}}
+ const inside=d<=150,good=acc<=200;
+ /* 3. nearest building, kept until another one is clearly closer */
+ let nz=nearZone(u,v);if(ME.near&&nz!==ME.near&&zoneD(ME.near,u,v)-zoneD(nz,u,v)<12)nz=ME.near;
+ PDIRTY=true;ME.fix={u,v,acc,t,gcj};ME.near=inside?nz:null;
+ if(inside&&good){ZC.me=[u,v];if(ME.follow)st.from='me'}else{delete ZC.me;if(st.from==='me')st.from=nz||'D3'}
+ buildSelects();
+ if(ME.first){ME.first=false;flyTo([u,v]);toast(inside&&good?tr(`You are near ${nz}${zi(nz)?' · '+zi(nz):''} (±${Math.round(acc)} m). “I am at” now follows you.`,`你在 ${nz}${zi(nz)?' · '+zi(nz):''} 附近（±${Math.round(acc)} 米）。“我在”会跟随你的位置。`):!inside?tr(`You are ${distTxt(d)} outside campus. The blue dot shows where.`,`你在校园外 ${distTxt(d)}，蓝点是你的位置。`):tr(`Your position is rough (±${distTxt(acc)}). See the note under “Use my location”.`,`你的位置不太准（±${distTxt(acc)}），请看“使用我的位置”下面的说明。`))}
+ updGps();render();return{inside,near:inside?nz:null,u:Math.round(u),v:Math.round(v),gcj,acc:Math.round(acc)}}
+function meCalib(mu,mv){const r=ME.raw;ME.pick=false;if(!r){updGps();return}
+ const raw=geo2map(r.la,r.lo),g=gcjFix(r.la,r.lo),gm=geo2map(g[0],g[1]);
+ GFIX=Math.hypot(mu-gm[0],mv-gm[1])*1.34<80?{mode:'gcj'}:{mode:'off',du:mu-raw[0],dv:mv-raw[1]};
+ try{localStorage.setItem('gzic-geo-fix',JSON.stringify(GFIX))}catch(e){}
+ ME.fix=null;ME.near=null;ME.follow=true;const res=meFix(r.la,r.lo,r.acc);
+ toast(GFIX.mode==='gcj'?tr('Fixed: your phone uses Chinese map coordinates (GCJ-02). The app now corrects them.','已修正：你的手机使用国内地图坐标（GCJ-02），应用会自动换算。'):tr(`Fixed: your position is moved by ${distTxt(Math.hypot(GFIX.du,GFIX.dv)*1.34)}. The app will remember this.`,`已修正：位置偏移 ${distTxt(Math.hypot(GFIX.du,GFIX.dv)*1.34)}，应用会记住。`));return res}
+function updGps(){const el=document.getElementById('gpsInfo');if(!el)return;if(!ME.on){el.hidden=true;return}el.hidden=false;const f=ME.fix,r=ME.raw;let h='';
+ if(!r)h=`<div>${tr('Waiting for your position…','正在等待定位…')}</div>`;
+ else{const tm=new Date(r.t).toLocaleTimeString('en-GB',{timeZone:'Asia/Shanghai'});
+  h+=`<div><b>${tr('Your position','你的位置')}:</b> ${ME.dist<=150&&ME.near?tr('near ','靠近 ')+ME.near:ME.dist>3000?tr(distTxt(ME.dist)+' from campus',`距离校园 ${distTxt(ME.dist)}`):tr(distTxt(ME.dist)+' outside campus',`校园外 ${distTxt(ME.dist)}`)} · ±${distTxt(f?f.acc:r.acc)} · ${tm}</div>`;
+  if(ME.dist>3000)h+=`<div class="warn">${tr('This is probably not GPS: on a laptop, or with a VPN, the position comes from Wi-Fi or the internet address. Open the map on your phone with location on, or turn the VPN off for a moment.','这很可能不是 GPS：电脑或开着 VPN 时，位置来自 Wi-Fi 或网络地址。请用手机打开地图并开启定位，或暂时关闭 VPN。')}</div>`;
+  else if((f?f.acc:r.acc)>200)h+=`<div class="warn">${tr('Low accuracy. On a laptop the position is a guess from Wi-Fi. Use your phone with precise location on, or choose your building in “I am at”.','精度很低。电脑的位置是根据 Wi-Fi 估计的。请用手机并开启精确定位，或在“我在”中选择建筑。')}</div>`;
+  if(ME.mode!=='none'||GFIX.mode==='gcj')h+=`<div>${tr('Chinese map coordinates (GCJ-02) are corrected.','已换算国内地图坐标（GCJ-02）。')}</div>`;
+  if(GFIX.mode==='off')h+=`<div>${tr('Your own correction is applied: ','已应用你的手动修正：')}${distTxt(Math.hypot(GFIX.du,GFIX.dv)*1.34)}.</div>`;
+  if(ME.skipped)h+=`<div>${tr(`Ignored ${ME.skipped} jumpy readings.`,`已忽略 ${ME.skipped} 次跳动的定位。`)}</div>`}
+ h+=`<div class="acts">${ME.pick?`<b>${tr('Now tap the map where you really are.','现在在地图上点你真正的位置。')}</b>`:`<button class="lnk" id="gpsPick">${tr('Wrong place? Tap where you are','位置不对？在地图上点你的位置')}</button>`}${GFIX.mode!=='none'?`<button class="lnk" id="gpsReset">${tr('Reset correction','取消修正')}</button>`:''}<button class="lnk" id="gpsStop">${tr('Stop','停止定位')}</button></div>`;
+ el.innerHTML=h;const pk=document.getElementById('gpsPick');if(pk)pk.onclick=()=>{ME.pick=true;updGps();toast(tr('Tap the map where you really are.','在地图上点你真正的位置。'))};
+ const rs=document.getElementById('gpsReset');if(rs)rs.onclick=()=>{GFIX={mode:'none'};try{localStorage.removeItem('gzic-geo-fix')}catch(e){}ME.fix=null;if(ME.raw)meFix(ME.raw.la,ME.raw.lo,ME.raw.acc);else updGps()};
+ document.getElementById('gpsStop').onclick=()=>meStop()}
 function meStart(){if(!('geolocation' in navigator)){toast(tr('This browser cannot share your location. Choose your building in “I am at”.','此浏览器无法定位，请在“我在”中选择建筑。'));return}
  if(window.isSecureContext===false){toast(tr('Location works only on the https version of the map.','定位只能在 https 在线版中使用。'));return}
- ME.on=true;ME.follow=true;ME.first=true;zme.setAttribute('aria-pressed','true');toast(tr('Finding your location…','正在定位…'));
+ ME.on=true;ME.follow=true;ME.first=true;ME.skipped=0;ME.raw=null;ME.pick=false;zme.setAttribute('aria-pressed','true');updGps();toast(tr('Finding your location…','正在定位…'));
  ME.watch=navigator.geolocation.watchPosition(p=>meFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy),e=>{
-  toast(e.code===1?tr('Location is blocked. Allow location for this site in your browser settings, or choose your building in “I am at”.','定位被拒绝。请在浏览器设置中允许此网站使用位置，或在“我在”中选择建筑。'):e.code===3?tr('No location fix yet. Try near a window or outdoors.','暂时无法定位，请到窗边或室外再试。'):tr('Your location is not available right now.','暂时无法获取你的位置。'));
+  toast(e.code===1?tr('Location is blocked. Allow location for this site in your browser settings (inside the Claude app the page may not get it: open the map link on your phone), or choose your building in “I am at”.','定位被拒绝。请在浏览器设置中允许此网站使用位置（在 Claude 应用里页面可能拿不到定位：请在手机上打开地图链接），或在“我在”中选择建筑。'):e.code===3?tr('No location fix yet. Try near a window or outdoors.','暂时无法定位，请到窗边或室外再试。'):tr('Your location is not available right now.','暂时无法获取你的位置。'));
   if(e.code===1)meStop(true)},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
-function meStop(silent){PDIRTY=true;if(ME.watch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(ME.watch);ME.on=false;ME.watch=null;ME.fix=null;zme.setAttribute('aria-pressed','false');delete ZC.me;if(st.from==='me')st.from=ME.near||'D3';buildSelects();drawMe();render();if(!silent)toast(tr('Location off.','已关闭定位。'))}
+function meStop(silent){PDIRTY=true;if(ME.watch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(ME.watch);ME.on=false;ME.watch=null;ME.fix=null;ME.raw=null;ME.pick=false;zme.setAttribute('aria-pressed','false');updGps();delete ZC.me;if(st.from==='me')st.from=ME.near||'D3';buildSelects();drawMe();render();if(!silent)toast(tr('Location off.','已关闭定位。'))}
 zme.onclick=()=>ME.on?meStop():meStart();
 useMeB.onclick=()=>{if(!ME.on){meStart();return}ME.follow=true;if(ZC.me){st.from='me';fromSel.value='me';render()}};
 
@@ -781,7 +825,7 @@ function drawProj(d,m,tint){tint=Math.round(tint*25)/25;const kv=[S3?1:0,VW.th.t
    out+='</g>'}
   flush();document.getElementById('bld3').innerHTML=out}
  if(!doV&&!doB)return;
- let lb=Z.map(z=>{const[x,y]=ZC[z.id],q=P2(x,y,S3?(ZH[z.id]||0)+6:0);return`<text class="lb hal" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" style="pointer-events:none">${z.id}</text>`}).join('');
+ let lb=Z.filter(z=>!LAWN.has(z.id)).map(z=>{const[x,y]=ZC[z.id],q=P2(x,y,S3?(ZH[z.id]||0)+6:0);return`<text class="lb hal" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" style="pointer-events:none">${z.id}</text>`}).join('');
  if(!S3)lb+=BLD.filter(b=>b.l).map(b=>{const n=b.pts.length,q=P2(b.pts.reduce((a,p)=>a+p[0],0)/n,b.pts.reduce((a,p)=>a+p[1],0)/n,0);return`<text class="sl" x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}">${b.l}</text>`}).join('');
  const up=S3?26:0;
  lb+=G.map(([n,x,y,t])=>{const q=P2(x,y,0),X=q[0].toFixed(1),Y=q[1];return`<g class="gate" data-g="gate${n}"><title>${t} Gate</title>`+(S3?`<line x1="${X}" y1="${Y.toFixed(1)}" x2="${X}" y2="${(Y-16).toFixed(1)}" stroke="#fff" stroke-width="2"/>`:'')+`<circle cx="${X}" cy="${(Y-up).toFixed(1)}" r="19" fill="transparent"/><circle id="gd${n}" cx="${X}" cy="${(Y-up).toFixed(1)}" r="${S3?12:14}" fill="#1f7a4a" stroke="#fff" stroke-width="2.5"/><text x="${X}" y="${(Y-up+4.5).toFixed(1)}" fill="#fff" font-size="${S3?13:15}" font-weight="700" text-anchor="middle" style="font-family:sans-serif;pointer-events:none">${n}</text></g>`}).join('');
@@ -822,11 +866,11 @@ const langB=document.getElementById('lang');
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';langB.textContent=LANG==='zh'?'EN':'中文';
  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=I18N[el.dataset.i18n];if(k&&!(el.id==='u-note'&&UREADY&&!DB))el.textContent=tr(k[0],k[1])});
  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const k=I18N[el.dataset.i18nPh];if(k)el.placeholder=tr(k[0],k[1])});if(innerWidth<600)document.getElementById('mq').placeholder=tr('Search a place or room','搜索地点或房间');
- buildChips();buildTypes();buildDays();buildSelects();buildUPlace();if(iCur>=0)showIntro(iCur)}
+ buildChips();buildTypes();buildDays();buildSelects();buildUPlace();updGps();if(iCur>=0)showIntro(iCur)}
 langB.onclick=()=>{LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('gzic-lang',LANG)}catch(e){}applyLang();render();renderUpdates()};
 applyLang();
 readHash();
-window.GZIC={P,stat,recommend,walk,showTab,geo2map,meFix,campusDist,ME:()=>ME,set3D:o=>set3D(o),rot:d=>rot(d),tilt:d=>tilt(d),reset:()=>resetView(),v3d:()=>S3&&+VW.th.toFixed(3),view:()=>({th:+VW.th.toFixed(3),tilt:+VW.tilt.toFixed(3),s3:!!S3,proj:isProj()}),sun:(d,m)=>sunPos(d,m),set:(o)=>{Object.assign(st,o);fromSel.value=st.from;needSel.value=st.need;render()}};
+window.GZIC={P,stat,recommend,walk,showTab,geo2map,meFix,meCalib:(u,v)=>meCalib(u,v),gfix:()=>GFIX,campusDist,ME:()=>ME,set3D:o=>set3D(o),rot:d=>rot(d),tilt:d=>tilt(d),reset:()=>resetView(),v3d:()=>S3&&+VW.th.toFixed(3),view:()=>({th:+VW.th.toFixed(3),tilt:+VW.tilt.toFixed(3),s3:!!S3,proj:isProj()}),sun:(d,m)=>sunPos(d,m),set:(o)=>{Object.assign(st,o);fromSel.value=st.from;needSel.value=st.need;render()}};
 render();
 try{if(localStorage.getItem('gzic-3d')==='1')set3D(true)}catch(e){}
 const tick=setInterval(()=>{if(!st.sim)render()},30000);
