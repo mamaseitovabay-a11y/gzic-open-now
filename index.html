@@ -36,7 +36,7 @@ h1{font-size:clamp(20px,2.6vw,26px);line-height:1.1;letter-spacing:-.01em;margin
 #map{position:absolute;left:0;top:0;width:100%;height:calc(100% - 40px);touch-action:none;cursor:grab;user-select:none}
 #map.drag{cursor:grabbing}
 .zb{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.zb button{width:40px;height:40px;border-radius:10px;border:0;background:#f2f2f4;color:#222;font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.zb button{position:relative;width:40px;height:40px;border-radius:10px;border:0;background:#f2f2f4;color:#222;font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid #5aa9ff;outline-offset:2px}
 .types{position:absolute;left:8px;right:8px;bottom:5px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;z-index:2;align-items:center}
 .types::-webkit-scrollbar{display:none}
@@ -150,6 +150,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visibl
 .msearch{position:absolute;left:64px;top:12px;width:min(420px,calc(100% - 76px));z-index:3}
 .msearch input{width:100%;font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:0;background:#f2f2f4;color:#1c1d21;box-shadow:0 2px 8px rgba(0,0,0,.3);min-height:40px}
 .mqmsg{margin-top:6px;background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px system-ui,sans-serif;padding:0 4px;box-shadow:0 0 0 2px #f2f2f4}
+.news{position:absolute;left:62px;top:12px;width:min(370px,calc(100% - 74px));max-height:calc(100% - 24px);overflow:auto;background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:5}
+.news .nh{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.news .x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--ink);line-height:1;padding:0 4px}
+.ncount{margin:4px 0 8px;font-size:13px;color:var(--mut)}
+.nitem{border-top:1px solid var(--line);padding:8px 6px;font-size:14px;border-radius:6px}
+.nitem.new{background:light-dark(#eef4ff,#1d2a40)}
+.nitem p{margin:3px 0}.nitem small{color:var(--mut)}
+.nk{font-size:11px;border-radius:8px;padding:1px 6px;background:light-dark(#eceef2,#2c2e34);white-space:nowrap}
+.nk.k-closed{background:light-dark(#fde4e4,#4a2222);color:light-dark(#9b1c1c,#ffb3b3)}.nk.k-open{background:light-dark(#dcf3e5,#1d3d2a);color:light-dark(#17663a,#8fe0b0)}
+.nfoot{font-size:12px;color:var(--mut);margin:10px 0 4px}
+.nempty{font-size:14px;color:var(--mut);margin:8px 0}
 .intro{position:absolute;left:12px;bottom:48px;width:min(330px,calc(100% - 24px));background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:4}
 .intro b{display:block;font-size:16px;margin-bottom:2px}
 .intro p{margin:0 0 8px;color:var(--mut);font-size:14px}
@@ -204,6 +216,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
  .rot3{right:8px;bottom:42px;gap:5px}
  .rot3 button{width:36px;height:36px;font-size:17px}
  .pop{left:54px;right:8px;top:auto;bottom:42px;width:auto;max-height:calc(100% - 96px)}
+ .news{left:54px;right:8px;top:8px;width:auto;max-height:calc(100% - 16px)}
  .intro{left:54px;right:8px;width:auto;bottom:42px;max-height:calc(100% - 96px);overflow:auto}
  header{position:relative}header>div:first-child{min-height:34px;display:flex;align-items:center;padding-right:64px}#lang{position:absolute;right:10px;top:6px;min-height:32px}
  .pop:not([hidden])~.rot3,.intro:not([hidden])~.rot3{display:none}
@@ -233,10 +246,11 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
 <main class="app">
   <section class="mapwrap">
     <svg id="map" viewBox="0 0 1000 770" role="img" aria-label="Campus plan with places marked"></svg>
-    <div class="zb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zr" aria-label="Show whole campus">⟲</button><button id="zme" aria-label="Show where I am" aria-pressed="false">◎</button><button id="z3d" aria-label="3D view" aria-pressed="false">3D</button><button id="zbig" aria-label="Map only" aria-pressed="false">⤢</button><button id="zhelp" aria-label="How to use">?</button></div>
+    <div class="zb"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zr" aria-label="Show whole campus">⟲</button><button id="zme" aria-label="Show where I am" aria-pressed="false">◎</button><button id="z3d" aria-label="3D view" aria-pressed="false">3D</button><button id="zbig" aria-label="Map only" aria-pressed="false">⤢</button><button id="zhelp" aria-label="How to use">?</button><button id="znews" aria-label="Updates from students" aria-pressed="false">🔔<span class="badge" id="nbadge" hidden></span></button></div>
     <div class="msearch"><input id="mq" list="mql" data-i18n-ph="mqph" placeholder="Search a place or room, e.g. D5-c104" aria-label="Search the map" autocomplete="off"><datalist id="mql"></datalist><div id="mqmsg" class="mqmsg" hidden></div></div>
     <div class="intro" id="intro" hidden></div>
     <div class="toast" id="toast" hidden></div>
+    <div class="news" id="news" hidden role="dialog" aria-label="Updates from students"></div>
     <div class="pop" id="pop" hidden></div>
     <div class="rot3" id="rot3"><button id="zN" aria-label="Compass: reset the view to north" title="Reset to north (N)"><svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true"><g id="needle"><path d="M0-10.5L3.6 0H-3.6Z" fill="#d23f4a"/><path d="M0 10.5L3.6 0H-3.6Z" fill="#9a9ca5"/></g><circle r="1.6" fill="#222"/></svg></button><button id="zrl" aria-label="Rotate left" title="Rotate left (Q)">↶</button><button id="zrr" aria-label="Rotate right" title="Rotate right (E)">↷</button><button id="ztu" aria-label="View from higher" title="View from higher (W)" hidden>↥</button><button id="ztd" aria-label="View from lower" title="View from lower (S)" hidden>↧</button></div>
     <div class="types" id="types" aria-label="Highlight buildings by type"></div>
@@ -281,7 +295,7 @@ button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transp
       <div class="row2"><button class="btn" id="f-send" data-i18n="fsend">Send feedback</button><button class="btn ghost2" id="f-copy" data-i18n="fcopy">Copy feedback text</button></div>
       <p class="tip" id="f-status" aria-live="polite"></p>
     </div>
-    <div class="foot"><b>v4.1</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid. “Where am I” matches your phone’s GPS to the plan using the campus outline and building positions from OpenStreetMap (accuracy about 20–50 m); your location stays on your device.</div>
+    <div class="foot"><b>v4.2</b> · Hours marked “to verify” are placeholders until the team checks them. Canteen hours: <a href="https://www2.scut.edu.cn/gzic/2025/0715/c30280a598461/page.htm">SCUT GZIC notice 2025</a>, <a href="https://www.gzic.online/contacts">gzic.online</a>; clinic: <a href="https://www2.scut.edu.cn/hospital/gjxqmzjj_jianjie/list.htm">SCUT Hospital</a>. Plan redrawn from the campus sign and checked against amap; McDonald’s, cafés, parcel stations and bus stops from amap; campus bus from the GZIC campus-bus notice (2023); room-level hours from the gzic.online student directory; parcel stations from campus notices (2026). Walking time: 80 m/min along the street grid. “Where am I” matches your phone’s GPS to the plan using the campus outline and building positions from OpenStreetMap (accuracy about 20–50 m); your location stays on your device.</div>
   </aside>
 </main>
 <script>
@@ -635,16 +649,25 @@ snow.onclick=()=>{if(typeof stopPlay==='function')stopPlay();st.sim=null;render(
 const KIND={closed:['Temporarily closed','临时关闭'],open:['Open again','恢复营业'],hours:['New hours','新营业时间'],menu:['Menu / prices','菜单/价格'],photo:['Photo','照片'],other:['Note','备注']};const kindN=k=>{const x=KIND[k]||KIND.other;return tr(x[0],x[1])};
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?tr(`${Math.max(1,m)} min ago`,`${Math.max(1,m)} 分钟前`):m<1440?tr(`${Math.round(m/60)} h ago`,`${Math.round(m/60)} 小时前`):tr(`${Math.round(m/1440)} d ago`,`${Math.round(m/1440)} 天前`)};
 let DB=null,AS=null,REP=[],UREADY=false;
+/* on the public GitHub site there is no database: updates and feedback go to the team by e-mail instead */
+const TEAM_MAIL='abajmamasejitov@gmail.com',MAILMODE=()=>UREADY&&!DB;
+function mailTo(subj,body,el){const url=`mailto:${TEAM_MAIL}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body.replace(/\n/g,'\r\n'))}`;
+ try{navigator.clipboard&&navigator.clipboard.writeText(body).catch(()=>{})}catch(e){}
+ const a=document.createElement('a');a.href=url;a.target='_top';document.body.appendChild(a);a.click();a.remove();
+ el.innerHTML=tr(`Your mail app should open with the message ready: press <b>Send</b> there. Nothing opened? The text is copied, so paste it into an e-mail to <a href="${url}">${TEAM_MAIL}</a>.`,`邮件应用应已打开并填好内容，请点<b>发送</b>。没有打开？文字已复制，请粘贴到邮件里发给 <a href="${url}">${TEAM_MAIL}</a>。`)}
 const uPlace=document.getElementById('u-place'),uKind=document.getElementById('u-kind'),uText=document.getElementById('u-text'),uPhoto=document.getElementById('u-photo'),uName=document.getElementById('u-name'),uSend=document.getElementById('u-send'),uStatus=document.getElementById('u-status'),uNote=document.getElementById('u-note');
 const buildUPlace=()=>{const v=uPlace.value;uPlace.innerHTML=P.map(p=>`<option value="${p.id}">${esc(nm(p))}</option>`).join('');if(v)uPlace.value=v;uKind.querySelectorAll('option').forEach(o=>o.textContent=kindN(o.value))};buildUPlace();
 function flagHtml(pid){const r=REP.find(x=>x.place===pid&&(x.kind==='closed'||x.kind==='open'));if(!r||Date.now()-r.at>864e5)return'';return r.kind==='closed'?`<div class="rep">${tr('Reported temporarily closed by a student','学生报告临时关闭')} · ${ago(r.at)}${r.text?': '+esc(r.text):''}</div>`:`<div class="repok">${tr('Reported open by a student','学生报告已恢复营业')} · ${ago(r.at)}</div>`}
-function renderUpdates(){const on=!!DB;for(const el of [uPlace,uKind,uText,uPhoto,uName,uSend])el.disabled=!on;
- document.getElementById('u-photo-l').hidden=on&&!AS;
- {const fs=document.getElementById('f-send');if(fs)fs.disabled=!on}
- if(!on&&UREADY)uNote.textContent=tr('Student updates (photos, menus, temporary closures) work in the online version of this map on claude.ai. In this copy you can use the map, but sending updates is turned off.','同学动态（照片、菜单、临时关闭）只能在 claude.ai 上的在线版使用。这个副本可以正常看地图，但不能发送动态。');
+function renderUpdates(){if(typeof renderNews==='function'&&window.__nr)renderNews();const on=!!DB,mail=MAILMODE();for(const el of [uPlace,uKind,uText,uPhoto,uName,uSend])el.disabled=!on&&!mail;
+ document.getElementById('u-photo-l').hidden=(on&&!AS)||mail;
+ {const fs=document.getElementById('f-send');if(fs)fs.disabled=!on&&!mail}
+ if(mail){uNote.textContent=tr('Saw something new: a place closed for the day, new hours, a new shop or menu? Pick the place, say what changed and press “Send by e-mail”. It goes to our team; we check it and add it to the map. You can attach a photo in your mail app.','发现新情况？例如今天停业、营业时间变了、新店或新菜单。选择地点、写下变化，点“通过邮件发送”。信息会发给我们团队，核实后更新到地图上。可以在邮件里附上照片。');uSend.textContent=tr('Send by e-mail','通过邮件发送')}
  const L=document.getElementById('u-list');const pn=id=>{const p=P.find(x=>x.id===id);return p?nm(p):id};
  L.innerHTML=REP.length?REP.slice(0,40).map(r=>`<div class="ucard"><b>${esc(pn(r.place))} · ${esc(kindN(r.kind))}</b>${r.text?`<span>${esc(r.text)}</span>`:''}${r.photo?`<img src="/_blob/${encodeURIComponent(r.photo)}" alt="${tr('Photo of ','照片：')}${esc(pn(r.place))}" loading="lazy">`:''}<small>${r.name?esc(r.name)+' · ':''}${ago(r.at)}</small></div>`).join(''):`<p class="empty">${on?tr('No updates yet. Be the first to add one.','还没有动态，来发第一条吧。'):tr('No updates in this copy.','这个副本里没有动态。')}</p>`}
-uSend.onclick=async()=>{if(!DB)return;const text=uText.value.trim().slice(0,400),name=uName.value.trim().slice(0,40),f=uPhoto.files&&uPhoto.files[0];
+uSend.onclick=async()=>{if(MAILMODE()){const text=uText.value.trim().slice(0,600),name=uName.value.trim().slice(0,40),pl=P.find(x=>x.id===uPlace.value);
+  if(!text&&!['closed','open'].includes(uKind.value)){uStatus.textContent=tr('Add a few words first.','请先写几句话。');return}
+  mailTo(`GZIC Open Now update: ${pl?pl.n:uPlace.value} · ${kindN(uKind.value)}`,`Place: ${pl?pl.n+(pl.b?' ('+pl.b+')':''):uPlace.value}\nWhat changed: ${kindN(uKind.value)}\nDetails: ${text||'-'}\nName: ${name||'-'}\nSent: ${new Date().toLocaleString('en-GB',{timeZone:'Asia/Shanghai'})}\n\n(You can attach a photo to this e-mail.)`,uStatus);return}
+ if(!DB)return;const text=uText.value.trim().slice(0,400),name=uName.value.trim().slice(0,40),f=uPhoto.files&&uPhoto.files[0];
  if(!text&&!f&&!['closed','open'].includes(uKind.value)){uStatus.textContent=tr('Add a few words or a photo first.','请先写几句话或加一张照片。');return}
  uSend.disabled=true;uStatus.textContent=tr('Sending…','发送中…');
  try{let photo=null;if(f&&AS){if(f.size>8e6)throw new Error('the photo is larger than 8 MB');photo=(await AS.upload(f)).id}
@@ -653,7 +676,23 @@ uSend.onclick=async()=>{if(!DB)return;const text=uText.value.trim().slice(0,400)
   uStatus.textContent=tr('Thanks! Your update is now visible to everyone.','谢谢！大家现在都能看到你的动态。');uText.value='';uPhoto.value=''}
  catch(e){uStatus.textContent=tr('Could not send: ','发送失败：')+((e&&e.message)||tr('please try again later','请稍后再试'))}
  finally{uSend.disabled=false}};
-renderUpdates();
+/* confirmed student updates for the public site: after checking an e-mail the team adds one line here, newest first, e.g.
+   {place:'<place id>',kind:'closed',text:'Closed today for cleaning',name:'Li',at:'2026-12-16T09:40'}  (kind: closed, open, hours, menu, photo, other; at: China time) */
+const NEWS=[];
+const newsItems=()=>[...REP,...NEWS.map(n=>({...n,at:typeof n.at==='number'?n.at:Date.parse(n.at+'+08:00')}))].filter(x=>x.at&&!isNaN(x.at)).sort((a,b)=>b.at-a.at);
+let NSEEN=0,NTOLD=false;try{NSEEN=+localStorage.getItem('gzic-news-seen')||0}catch(e){}
+const newsEl=document.getElementById('news'),nbtn=document.getElementById('znews'),nbadge=document.getElementById('nbadge');
+function renderNews(){const it=newsItems(),wk=it.filter(x=>Date.now()-x.at<7*864e5).length,un=it.filter(x=>x.at>NSEEN).length;
+ nbadge.hidden=!un;nbadge.textContent=un>9?'9+':un;nbtn.setAttribute('aria-label',tr(`Updates from students: ${un} new`,`同学动态：${un} 条新消息`));
+ if(un&&!NTOLD&&UREADY){NTOLD=true;setTimeout(()=>toast(tr(`🔔 ${un} new update${un===1?'':'s'} from students. Tap 🔔 on the map to read.`,`🔔 有 ${un} 条同学新动态，点地图上的 🔔 查看。`)),1500)}
+ if(newsEl.hidden)return;const pn=id=>{const p=P.find(x=>x.id===id);return p?nm(p):id};
+ newsEl.innerHTML=`<div class="nh"><b>🔔 ${tr('Updates from students','同学动态')}</b><button class="x" id="nclose" aria-label="${tr('Close','关闭')}">×</button></div><p class="ncount">${tr(`${it.length} update${it.length===1?'':'s'} in total · ${wk} this week${un?` · ${un} new`:''}`,`共 ${it.length} 条 · 本周 ${wk} 条${un?` · ${un} 条新`:''}`)}</p>`+
+  (it.length?it.slice(0,40).map(r=>`<div class="nitem${r.at>NSEEN?' new':''}"><div><b>${esc(pn(r.place))}</b> <span class="nk k-${esc(r.kind)}">${esc(kindN(r.kind))}</span></div>${r.text?`<p>${esc(r.text)}</p>`:''}<small>${r.name?esc(r.name)+' · ':''}${ago(r.at)}</small></div>`).join(''):`<p class="nempty">${tr('No updates yet. Saw a place closed, new hours or a new menu? Tell us.','还没有动态。看到停业、新营业时间或新菜单？告诉我们。')}</p>`)+
+  `<p class="nfoot">${DB?tr('Updates appear here as soon as someone sends one.','有人发送后会立即显示在这里。'):tr('Updates sent by e-mail appear here after our team checks them.','通过邮件发送的动态经团队核实后会显示在这里。')}</p><button class="lnk" id="nsend">${tr('Send an update','发送动态')}</button>`;
+ document.getElementById('nclose').onclick=()=>toggleNews(false);document.getElementById('nsend').onclick=()=>{toggleNews(false);showTab('updates')}}
+function toggleNews(on){newsEl.hidden=!on;nbtn.setAttribute('aria-pressed',String(on));renderNews();if(on){NSEEN=Date.now();try{localStorage.setItem('gzic-news-seen',NSEEN)}catch(e){}nbadge.hidden=true}}
+nbtn.onclick=()=>toggleNews(newsEl.hidden);window.__nr=1;
+renderUpdates();renderNews();
 (async()=>{const hasUse=!!(window.claude&&typeof window.claude.use==='function');if(!hasUse){UREADY=true;renderUpdates();return}
  const guard=setTimeout(()=>{if(!DB){UREADY=true;renderUpdates()}},10000);
  try{DB=await window.claude.use('db');AS=await window.claude.use('assets')}catch(e){DB=null}
@@ -697,11 +736,12 @@ let seenIntro=false;try{seenIntro=localStorage.getItem('gzic-intro')==='1'}catch
 if(!seenIntro)showIntro(0);
 let fRate=0;const fRateEl=document.getElementById('f-rate'),fText=document.getElementById('f-text'),fName=document.getElementById('f-name'),fSend=document.getElementById('f-send'),fCopy=document.getElementById('f-copy'),fStatus=document.getElementById('f-status');
 fRateEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fRate=+b.dataset.r;fRateEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-const fBody=()=>`GZIC Open Now feedback (v4.1)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
+const fBody=()=>`GZIC Open Now feedback (v4.2)\nRating: ${fRate||'-'}/5\n${fText.value.trim()}\n${fName.value.trim()}`;
 fCopy.onclick=()=>{const t=fBody();try{navigator.clipboard.writeText(t).then(()=>{fStatus.textContent=tr('Copied. Paste it into a chat with the team.','已复制，请粘贴到和团队的聊天里。')},()=>{fStatus.textContent=t})}catch(e){fStatus.textContent=t}};
-fSend.onclick=async()=>{if(!DB)return;if(!fRate&&!fText.value.trim()){fStatus.textContent=tr('Pick a rating or write a few words first.','请先打分或写几句话。');return}
+fSend.onclick=async()=>{if(!fRate&&!fText.value.trim()){fStatus.textContent=tr('Pick a rating or write a few words first.','请先打分或写几句话。');return}
+ if(MAILMODE()){mailTo('GZIC Open Now feedback',fBody(),fStatus);return}if(!DB)return;
  fSend.disabled=true;fStatus.textContent=tr('Sending…','发送中…');
- try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v4.1',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
+ try{await DB.collection('feedback').doc(Date.now()+'-'+Math.random().toString(36).slice(2,7)).set({rate:fRate,text:fText.value.trim().slice(0,600),name:fName.value.trim().slice(0,40),ver:'v4.2',at:Date.now()});fStatus.textContent=tr('Thank you! Feedback sent.','谢谢！反馈已发送。');fText.value=''}
  catch(e){fStatus.textContent=tr('Could not send: ','发送失败：')+((e&&e.message)||tr('try again later','请稍后再试'))}finally{fSend.disabled=!DB}};
 const GEO={lat0:23.0135,lon0:113.4005,cp:[[-324.8,-345.0,289.1,649.3],[-230.5,-379.3,363.4,665.7],[-151.6,-335.0,422.7,644.6],[-92.2,-367.1,441.1,689.2],[-96.3,-305.2,463.2,646.9],[-159.8,-222.3,440,557.5],[-178.3,-89.6,456.6,453.7],[88.1,1.1,655,463.5],[-34.8,275.3,655,266],[-288.9,456.7,493,120],[-199.8,494.3,554,120],[-205.9,223.4,482.2,271.5],[-234.6,295.2,477.1,227.1],[-155.7,276.4,548.6,253.2],[-178.3,329.5,548.6,217.4],[-133.2,202.4,546,289.1],[-175.2,154.8,483.9,311.5],[87.1,345.0,746,266],[56.4,425.7,747.2,221.1],[129.1,416.9,785.7,238.7],[120.9,285.3,744.3,317.6],[170.1,319.6,782.8,289.1],[257.2,324.0,838.1,294.5],[279.7,367.1,860.5,276.9],[327.9,345.0,877.4,292.7],[302.3,406.9,880.4,264.2],[222.3,402.5,842.7,255.1],[281.8,272.0,836,318.2],[346.3,289.7,874.9,315.8],[189.6,481.0,844.8,218.6],[235.7,498.7,871.5,218.6],[281.8,482.1,890.5,235],[315.6,-155.9,765,658.7],[-13.3,-268.7,523,642.2],[50.2,-252.1,569.9,646.5],[37.9,-315.1,541.4,690.1],[-434.4,96.2,264,246.1],[-367.8,123.8,328.8,246.1],[-349.4,255.4,353.7,177],[-426.2,194.6,281.2,177],[-614.9,-637.3,55.3,722],[560.9,-144.9,922,722],[286.9,568.0,922,192],[156.3,515.7,845,192],[69.2,717.4,845,45],[-468.0,340.3,262.6,100],[-442.6,18.8,246.8,297.9],[-380.1,46.4,311.7,297.9]],tri:[[20,8,7],[34,32,7],[28,32,41],[42,28,41],[28,42,24],[3,1,40],[1,0,40],[45,9,44],[9,10,44],[34,35,32],[32,35,41],[41,35,40],[35,3,40],[0,46,40],[46,45,40],[46,36,45],[6,46,0],[43,42,44],[1,5,0],[5,6,0],[46,47,36],[6,47,46],[27,20,7],[27,28,24],[22,27,24],[32,27,7],[28,27,32],[23,22,24],[22,23,26],[21,22,26],[27,21,20],[21,27,22],[38,9,45],[8,15,7],[13,15,8],[15,13,11],[42,25,24],[31,25,42],[25,23,24],[25,31,26],[23,25,26],[5,33,6],[33,34,7],[6,33,7],[4,33,5],[33,35,34],[35,33,3],[33,4,3],[16,47,6],[16,15,11],[16,6,7],[15,16,7],[36,39,45],[39,38,45],[38,12,9],[13,12,11],[12,38,11],[31,30,26],[30,29,26],[30,31,42],[43,30,42],[29,30,43],[10,18,44],[18,43,44],[2,5,1],[2,4,5],[2,1,3],[4,2,3],[37,16,11],[16,37,47],[38,37,11],[39,37,38],[47,37,36],[37,39,36],[9,14,10],[12,14,9],[14,12,13],[14,13,8],[18,14,8],[14,18,10],[19,29,43],[18,19,43],[29,19,26],[19,21,26],[21,17,20],[19,17,21],[17,19,18],[20,17,8],[17,18,8]],H:[0.795913,0.158797,594.631,0.324534,-0.682956,467.657,0.000143959,-8.68982e-05,1.0],out:[[136.3,-330.4],[-153.3,-452.1],[-363.7,-539.5],[-386.1,-503.8],[-394.6,-509.2],[-411.4,-531.8],[-423.2,-559.4],[-427.3,-573.1],[-592.7,-644.2],[-604.6,-643.9],[-614.9,-637.3],[-617.4,-630.5],[-538.8,-289.7],[-513.0,-137.9],[-501.4,-12.9],[-468.0,340.3],[-423.5,423.5],[-372.2,505.2],[-346.3,543.6],[-315.1,564.5],[-174.7,620.9],[-160.2,626.6],[-33.7,677.5],[69.2,717.4],[156.3,515.7],[286.9,568.0],[300.0,534.7],[396.4,289.5],[435.4,190.6],[560.9,-144.9],[546.9,-153.3],[449.0,-194.6],[315.6,-248.2]]};
 const geoM=(la,lo)=>[(lo-GEO.lon0)*111320*Math.cos(GEO.lat0*Math.PI/180),(la-GEO.lat0)*110574];
@@ -886,7 +926,7 @@ updNeedle();
 const I18N={iam:['I am at','我在'],ineed:['I need','我需要'],tip1:['Tip: click a building or a gate on the map to see what is inside and until when it is open.','提示：点击地图上的建筑或校门，看看里面有什么、营业到几点。'],help1:['Students can help:','同学们可以帮忙：'],help2:['add photos, menus and notes like “temporarily closed” or “open again” in the','在这里添加照片、菜单和“临时关闭/恢复营业”等信息：'],onlyOpen:['Open now only','只看营业中'],tabFind:['Find a place','找地方'],tabUpd:['Updates','动态'],qph:['Search: canteen, laundry, gate, D5…','搜索：食堂、洗衣房、校门、D5…'],mqph:['Search a place or room, e.g. D5-c104','搜索地点或房间号，如 D5-c104'],uplace:['Place','地点'],ukind:['What changed','发生了什么'],udet:['Details','详情'],udetph:['e.g. Closed today for cleaning, back tomorrow at 07:00','例如：今天清洁停业，明天 07:00 恢复'],uphoto:['Photo (optional)','照片（可选）'],uname:['Your name (optional)','你的名字（可选）'],usend:['Send update','发送动态'],ulatest:['Latest updates','最新动态'],fhead:['Feedback about this app','对本应用的反馈'],ftip:['Testing the app for us? Tell us what you tried and what was confusing.','在帮我们测试吗？告诉我们你尝试了什么、哪里不清楚。'],ftext:['What did you try? What was hard?','你尝试了什么？哪里比较难？'],fname:['Name (optional)','名字（可选）'],fsend:['Send feedback','发送反馈'],fcopy:['Copy feedback text','复制反馈文字'],unote:['Students can add photos, menus and notes such as “temporarily closed” or “open again”. Pick a place, choose what changed and send. Updates are visible to everyone who can open this page.','同学们可以添加照片、菜单以及“临时关闭”“恢复营业”等信息。选择地点和变化内容后发送，所有能打开此页面的人都能看到。'],now:['Now','现在'],useme:['📍 Use my location','📍 使用我的位置'],pinme:['📌 Tap the map where I am','📌 在地图上点我的位置']};
 const langB=document.getElementById('lang');
 function applyLang(){document.documentElement.lang=LANG==='zh'?'zh-CN':'en';langB.textContent=LANG==='zh'?'EN':'中文';
- document.querySelectorAll('[data-i18n]').forEach(el=>{const k=I18N[el.dataset.i18n];if(k&&!(el.id==='u-note'&&UREADY&&!DB))el.textContent=tr(k[0],k[1])});
+ document.querySelectorAll('[data-i18n]').forEach(el=>{const k=I18N[el.dataset.i18n];if(k&&!((el.id==='u-note'||el.id==='u-send')&&UREADY&&!DB))el.textContent=tr(k[0],k[1])});
  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const k=I18N[el.dataset.i18nPh];if(k)el.placeholder=tr(k[0],k[1])});if(innerWidth<600)document.getElementById('mq').placeholder=tr('Search a place or room','搜索地点或房间');
  buildChips();buildTypes();buildDays();buildSelects();buildUPlace();updGps();if(iCur>=0)showIntro(iCur)}
 langB.onclick=()=>{LANG=LANG==='zh'?'en':'zh';try{localStorage.setItem('gzic-lang',LANG)}catch(e){}applyLang();render();renderUpdates()};
